@@ -56,32 +56,41 @@ Secondary / later:
 - keep the visual identity tactile, high-end, and system-like
 
 ### Data / architecture
-- evolve the shared Node core and typed facets with one authoritative owner per field
+- investigate shared Node core and typed specialized owners; review the actual field-owner matrix
+  and proposed transitions before authority changes or migrations
 - reduce overloaded generic structures where they hurt clarity
 - preserve local-first behavior as a default assumption
 - keep cross-cutting layers like relations, schedules, and reminders first-class
-- implement effective Area inheritance with explicit overrides, including no Area
+- plan typed INHERIT / EXPLICIT_AREA / NO_AREA membership with centralized effective resolution,
+  documented legacy ambiguity, and effective-Area preservation during Project deletion
 - prioritize explicit domain classification over heuristic fallback
-- replace duration-based daily/weekly/monthly recurrence with calendar rules that preserve anchors
-- add ID-based editing of timestamped Track check-ins and derived daily summaries
+- add original-anchor calendar recurrence with short-month clamping and defined DST behavior;
+  retain elapsed legacy meanings and separate imported RFC semantics
+- add ID-based check-in editing and latest-observed-per-metric daily summaries, distinguishing
+  omission from clear and preserving stable medication/dose observation identity
 - protect real user data before public release; development profiles may remain disposable
 
 ### Agreed workflow and scope
 - support quick Inbox capture and direct structured creation without mandatory triage
 - experiment with calmer fresh-profile Dashboard defaults: capture, next actions, upcoming commitments;
-  preserve full customization and saved layouts
+  preserve all existing customization and evaluate narrow/wide task flows before adoption;
+  do not remove functionality merely because there are many blocks
 - retain Saved Views persistence groundwork; defer UI until shared query/filter/ownership semantics settle
 - preserve calendar ICS and Android sharing; defer a broad connector ecosystem
 - keep private, clearly scoped recovery separate from sanitized sharing exports; complete portable
-  backups come later
+  backups require a reviewed versioned manifest with asset integrity, portable settings, restore
+  limitations and platform reauthorization; arbitrary dataset merge is not assumed
 - keep the default local Operator Profile separate from any optional remote Account
 - pursue direct/self-hosted synchronization eventually, single-owner multi-device first, including
-  reasonably portable attachments and meaningful preferences; defer encryption choices until that work
+  reasonably portable attachments and meaningful preferences; encryption/key recovery remains undecided
 - defer managed hosting, collaboration, and formal release/signing/support policies
 
 These are accepted directions, not a shipped-feature list. See
 [the audit decision record](.codex/docs/AUDIT-DECISIONS.md) for the stable D01–D20 mapping and
 remaining implementation choices.
+The [field-owner matrix](.codex/docs/FIELD-OWNERSHIP.md) and
+[refined contracts/archive design](.codex/docs/IMPLEMENTATION-CONTRACTS.md) provide the review
+baseline; authority migrations and experiment adoption have not been authorized by those drafts.
 
 ### Quality
 - improve documentation discipline

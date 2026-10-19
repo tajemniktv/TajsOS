@@ -174,26 +174,45 @@ The architecture should reinforce this shared ontology rather than encourage eve
 These directions guide incremental work; they do not describe every current query or writer.
 
 - **Hybrid ownership:** a shared Node core plus typed facets, with one authoritative owner per
-  field. Define each field's writer, readers, and compatibility projection before transitioning it.
-  Writable mirrors must not become competing authorities.
+  logical field is the investigation direction. Review the actual field-owner matrix, writers,
+  readers, mirrors, compatibility paths and proposed transitions **before authority changes or
+  migrations**. Preserve canonical IDs, specialist workflows and unknown metadata; no blanket rewrite.
 - **Membership:** Tasks inherit their Project's Area unless explicitly overridden with an Area
-  or explicit no Area. Inheritance, assignment, and absence must be distinguishable. Explicit
-  domain assignments take priority; heuristics suggest or infer only for unclassified items.
+  or explicit no Area. Persist typed INHERIT / EXPLICIT_AREA / NO_AREA, not a metadata flag, and
+  centralize effective resolution across SQL, lists, filters and counts. Legacy null assignments
+  are ambiguous; document migration effects and preserve raw data. Project deletion must retain
+  valid inherited effective Areas explicitly on surviving Tasks, preserving overrides/NO_AREA.
+  Current pointer detachment does not yet implement that inheritance refinement. Explicit domain
+  assignments take priority; heuristics suggest or infer only for unclassified items.
 - **Time:** daily/weekly/monthly recurrence follows calendar rules, retaining original anchors
-  and timezone semantics. Existing fixed-duration recurrence still needs replacement; short-month
-  and DST edge policies need specification. Track daily summaries derive from timestamped check-ins.
+  and appropriate timezone semantics. Clamp short months without anchor drift, shift nonexistent
+  times by the gap duration, and choose one first overlap occurrence. Date-only, zoned calendar,
+  elapsed-duration and imported RFC policies stay separate. Preserve legacy interval meanings;
+  imported invalid recurrence instances skip under their own rules. The current ICS importer does
+  not expand or retain recurrence sets; this is future work, not current RFC compliance.
+- **Observations:** Track retains timestamped check-ins edited by ID, with daily projections
+  selecting latest observed values per metric by observation time. Omission and explicit clearing
+  are distinct; editing must not silently change observedAt. Medication observations require
+  explicit recorded states and stable medication/dose identities. Sparse Reviews cannot erase
+  medication evidence; no automatic historical deduplication.
 - **Identity:** a local Profile exists by default (Operator); an optional remote Account is a
   separate identity. Local operation must not require remote account creation.
 - **Durability:** development profiles may be disposable. Protect real user data before public
   release. Current recovery files remain private and scoped; sanitized exports are separate work,
-  and complete portable archives come later.
+  and complete portable archives come later. Private URLs/credential-bearing content remain
+  sensitive after token redaction. Review a versioned manifest covering asset integrity, portable
+  settings, restore limitations and target reauthorization before full portability; do not assume
+  arbitrary cross-database merging.
 - **Future synchronization:** local-first, initially one owner across devices, with eventual
   direct/self-hosted sync. Cover reasonably portable data, attachments, and meaningful preferences.
-  Managed hosting and collaboration come later. Decide privacy/encryption during sync development;
-  E2EE is not a current guarantee. The experimental server does not establish production readiness.
+  Managed hosting and collaboration come later. Final encryption/key-recovery architecture is
+  undecided; E2EE is not a current guarantee. The experimental server is not production-ready sync.
 
 The accepted decision registry and outstanding implementation choices are in
 [the audit decision record](.codex/docs/AUDIT-DECISIONS.md).
+The [actual field-owner matrix](.codex/docs/FIELD-OWNERSHIP.md) and
+[refined implementation contracts](.codex/docs/IMPLEMENTATION-CONTRACTS.md) are review artifacts;
+they do not change current persistence authority.
 
 ## Architectural constraints
 
