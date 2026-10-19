@@ -8,6 +8,9 @@ import com.tajemniktv.tajos.domain.DomainKind
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private val nodeMetadataJson =
     Json {
@@ -138,6 +141,21 @@ fun NodeEntity.withMetadataEnvelope(envelope: NodeMetadataEnvelope?): NodeEntity
     copy(
         metadataJson = envelope?.let { nodeMetadataJson.encodeToString(it) },
     )
+
+/** Patch this field without dropping unrecognized metadata or guessing a legacy dueAt role. */
+fun NodeEntity.withPersonImportantDate(timestamp: Long?): NodeEntity {
+    val root = metadataJson?.takeIf { it.isNotBlank() }?.let {
+        nodeMetadataJson.parseToJsonElement(it) as? JsonObject
+            ?: error("Item metadata is not an object")
+    } ?: JsonObject(emptyMap())
+    val people = when (val value = root["people"]) {
+        null, JsonNull -> JsonObject(emptyMap())
+        is JsonObject -> value
+        else -> error("Person metadata is not an object")
+    }
+    val updated = JsonObject(people + ("importantDateEpochMs" to (timestamp?.let { JsonPrimitive(it) } ?: JsonNull)))
+    return copy(metadataJson = JsonObject(root + ("people" to updated)).toString())
+}
 
 /**
  * Reads optional typed [AreaMetadata] attached to this node.

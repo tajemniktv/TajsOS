@@ -1095,8 +1095,8 @@ fun nextMonthlyResetDate(
 fun calculateRelationshipSnapshot(
     nodes: List<NodeWithPin>,
     relations: List<RelationEntity>,
+    now: Long = Clock.System.now().toEpochMilliseconds(),
 ): RelationshipSnapshot {
-    val now = Clock.System.now().toEpochMilliseconds()
     val dayMs = 24 * 60 * 60 * 1000L
     val byId = nodes.associateBy { it.node.id }
 
@@ -1150,7 +1150,12 @@ fun calculateRelationshipSnapshot(
             val lastContact = person.node.lastContactAt
             val daysSince =
                 lastContact?.let { ((now - it).coerceAtLeast(0L) / dayMs).toInt() }
-            val followUpAt = person.node.dueAt
+            val followUpTaskIds = relations.filter {
+                it.fromNodeId == person.node.id && it.relationType == "FOLLOW_UP"
+            }.map { it.toNodeId }.toSet()
+            val followUpAt = relatedNodes.filter {
+                it.node.id in followUpTaskIds && it.node.isTaskItem() && it.node.status == "active"
+            }.mapNotNull { it.node.dueAt }.minOrNull()
             val followUpDueInDays =
                 followUpAt?.let { ((it - now) / dayMs).toInt() }
             val relationshipType =
@@ -1166,6 +1171,8 @@ fun calculateRelationshipSnapshot(
                 relationshipType = relationshipType,
                 daysSinceLastContact = daysSince,
                 followUpDueInDays = followUpDueInDays,
+                importantDateDueInDays = person.node.metadataEnvelopeOrNull()?.people?.importantDateEpochMs
+                    ?.let { ((it - now) / dayMs).toInt() },
                 isImportant =
                     person.tags.any { tag -> tag.normalizedName == "important_relationship" } ||
                         person.node.relationshipContext?.contains(
@@ -1193,9 +1200,9 @@ fun calculateRelationshipSnapshot(
     val upcomingImportantDates =
         peopleItems
             .filter { item ->
-                val dueIn = item.followUpDueInDays ?: return@filter false
+                val dueIn = item.importantDateDueInDays ?: return@filter false
                 dueIn in 0..30
-            }.sortedBy { it.followUpDueInDays }
+            }.sortedBy { it.importantDateDueInDays }
 
     val allRelatedItemsByPerson =
         peopleItems.associate { item ->

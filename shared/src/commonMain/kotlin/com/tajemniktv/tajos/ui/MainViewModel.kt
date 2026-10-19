@@ -1087,6 +1087,12 @@ class MainViewModel(
         protocolCommands.triggerProtocol(protocolLabel, source)
     }
 
+    val protocolSession get() = protocolCommands.session.state
+
+    fun setProtocolSessionNotes(notes: String) = protocolCommands.session.editNotes(notes)
+
+    fun endProtocolSession() = protocolCommands.session.end()
+
     fun applyProtocolTemplate(protocolLabel: String) {
         protocolCommands.applyProtocolTemplate(protocolLabel)
     }
@@ -1601,8 +1607,9 @@ class MainViewModel(
     fun setPersonFollowUpInDays(
         person: NodeEntity,
         days: Int?,
+        title: String = person.title,
     ) {
-        relationshipCommands.setPersonFollowUpInDays(person, days)
+        relationshipCommands.setPersonFollowUpInDays(person, days, title)
     }
 
     fun setPersonImportantDate(

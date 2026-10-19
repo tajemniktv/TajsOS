@@ -1376,6 +1376,9 @@
     </plurals>
     <string name="dash_no_active_task">No active task</string>
     <string name="dash_choose_active_task">Open Tasks to choose what to focus on.</string>
+    <string name="protocols_session_save_failed">Could not save the session. Your notes are kept here. Try again.</string>
+    <string name="relationships_follow_up_task">Follow up with %1$s</string>
+    <string name="protocols_history">Session history</string>
 </resources>
 
 

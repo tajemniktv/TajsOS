@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -29,6 +30,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,6 +102,8 @@ import tajsos.composeapp.generated.resources.protocols_pick_to_start
 import tajsos.composeapp.generated.resources.protocols_placeholder_notes
 import tajsos.composeapp.generated.resources.protocols_placeholder_search
 import tajsos.composeapp.generated.resources.protocols_session_notes
+import tajsos.composeapp.generated.resources.protocols_session_save_failed
+import tajsos.composeapp.generated.resources.protocols_history
 import tajsos.composeapp.generated.resources.screen_protocols
 import kotlin.math.max
 
@@ -167,6 +172,7 @@ private enum class ProtocolView(
 ) {
     Library({ stringResource(Res.string.protocols_library) }),
     Active({ stringResource(Res.string.protocols_active) }),
+    History({ stringResource(Res.string.protocols_history) }),
 }
 
 private enum class ProtocolCategory(
@@ -219,29 +225,19 @@ internal fun ProtocolsLayer(
 ) {
     val protocolViewState = rememberSaveable { mutableStateOf(ProtocolView.Library) }
     val selectedCategoryState = rememberSaveable { mutableStateOf(ProtocolCategory.All) }
-    val selectedProtocolTitleState = rememberSaveable { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var sessionNotes by rememberSaveable { mutableStateOf("") }
+    val session by viewModel.protocolSession.collectAsState()
     var sessionPaused by rememberSaveable { mutableStateOf(false) }
 
     val libraryItems = remember(snapshot, history) { buildLibraryItems(snapshot, history) }
-    val activeProtocol =
-        selectedProtocolTitleState.value?.let { selected ->
-            snapshot.protocols.firstOrNull {
-                normalizeLabel(it.node.node.title) ==
-                    normalizeLabel(
-                        selected,
-                    )
-            }
-        }
+    val activeNodeId = history.firstOrNull { it.historyId == session.historyId }?.protocolNodeId
+    val activeProtocol = snapshot.protocols.firstOrNull { it.node.node.id == activeNodeId }
 
-    if (activeProtocol == null && protocolViewState.value == ProtocolView.Active && snapshot.protocols.isNotEmpty()) {
-        selectedProtocolTitleState.value =
-            snapshot.protocols
-                .firstOrNull()
-                ?.node
-                ?.node
-                ?.title
+    LaunchedEffect(session.historyId, session.busy) {
+        if (session.historyId == null && !session.busy) {
+            if (protocolViewState.value == ProtocolView.Active) protocolViewState.value = ProtocolView.Library
+            sessionPaused = false
+        }
     }
 
     val newestRun = history.maxByOrNull { it.executedAt }?.executedAt
@@ -256,6 +252,10 @@ internal fun ProtocolsLayer(
             lastRunAt = newestRun,
             recommendedLabel = snapshot.recommendedLabel,
         )
+
+        if (session.saveFailed) {
+            Text(stringResource(Res.string.protocols_session_save_failed), color = MaterialTheme.colorScheme.error)
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -289,7 +289,6 @@ internal fun ProtocolsLayer(
                         onSearchQueryChange = { searchQuery = it },
                         onCategorySelected = { selectedCategoryState.value = it },
                         onRun = { title ->
-                            selectedProtocolTitleState.value = title
                             sessionPaused = false
                             viewModel.triggerProtocol(title, source = "protocol_library")
                             protocolViewState.value = ProtocolView.Active
@@ -301,8 +300,9 @@ internal fun ProtocolsLayer(
                 ProtocolView.Active -> {
                     ProtocolRunSurface(
                         activeProtocol = activeProtocol,
-                        sessionNotes = sessionNotes,
-                        onSessionNotesChange = { sessionNotes = it },
+                        sessionNotes = session.notes,
+                        sessionBusy = session.busy,
+                        onSessionNotesChange = viewModel::setProtocolSessionNotes,
                         sessionPaused = sessionPaused,
                         onTogglePause = { sessionPaused = !sessionPaused },
                         onCompleteStep = { node, index ->
@@ -312,19 +312,37 @@ internal fun ProtocolsLayer(
                             viewModel.toggleProtocolChecklistStep(node, index, false)
                         },
                         onSkipToLibrary = {
-                            protocolViewState.value = ProtocolView.Library
-                            selectedProtocolTitleState.value = null
-                            sessionPaused = false
-                            sessionNotes = ""
+                            viewModel.endProtocolSession()
                         },
                         onSelectProtocol = { title ->
-                            selectedProtocolTitleState.value = title
                             sessionPaused = false
                             viewModel.triggerProtocol(title, source = "protocol_active")
                         },
                         suggestedProtocols = libraryItems.take(4),
                         onOpen = onEditNode,
                     )
+                }
+
+                ProtocolView.History -> {
+                    if (history.isEmpty()) Text(stringResource(Res.string.protocols_no_runs))
+                    history.sortedByDescending { it.executedAt }.forEach { run ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = TajsOSTheme.CardSurface,
+                            shape = RoundedCornerShape(TajsOSTheme.RadiusMd),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(TajsOSTheme.SpacingMd),
+                                verticalArrangement = Arrangement.spacedBy(TajsOSTheme.SpacingSm),
+                            ) {
+                                Text(run.protocolLabel, style = MaterialTheme.typography.titleMedium)
+                                Text(formatProtocolTimestamp(run.executedAt), style = MaterialTheme.typography.bodySmall)
+                                run.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                                    SelectionContainer { Text(notes) }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -583,6 +601,7 @@ private fun ProtocolLibraryCard(
 private fun ProtocolRunSurface(
     activeProtocol: TransitionProtocolItem?,
     sessionNotes: String,
+    sessionBusy: Boolean,
     onSessionNotesChange: (String) -> Unit,
     sessionPaused: Boolean,
     onTogglePause: () -> Unit,
@@ -697,6 +716,7 @@ private fun ProtocolRunSurface(
                     descriptor = protocolDescriptor,
                     activeProtocol = activeProtocol,
                     sessionNotes = sessionNotes,
+                    sessionBusy = sessionBusy,
                     onSessionNotesChange = onSessionNotesChange,
                     upNext = upNext,
                     checklist = checklist,
@@ -735,6 +755,7 @@ private fun ProtocolRunSurface(
                     descriptor = protocolDescriptor,
                     activeProtocol = activeProtocol,
                     sessionNotes = sessionNotes,
+                    sessionBusy = sessionBusy,
                     onSessionNotesChange = onSessionNotesChange,
                     upNext = upNext,
                     checklist = checklist,
@@ -895,6 +916,7 @@ private fun ProtocolRunSidebar(
     descriptor: ProtocolDescriptor,
     activeProtocol: TransitionProtocolItem,
     sessionNotes: String,
+    sessionBusy: Boolean,
     onSessionNotesChange: (String) -> Unit,
     upNext: String?,
     checklist: List<Pair<Boolean, String>>,
@@ -918,6 +940,7 @@ private fun ProtocolRunSidebar(
             )
             TactileOutlinedTextField(
                 value = sessionNotes,
+                enabled = !sessionBusy,
                 onValueChange = onSessionNotesChange,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(Res.string.notes_notes)) },

@@ -144,7 +144,7 @@ internal fun PeopleLayer(
                 title = "IMPORTANT DATES",
                 items =
                     snapshot.upcomingImportantDates.map { item ->
-                        "${item.person.node.title} • ${item.followUpDueInDays ?: 0}d"
+                        "${item.person.node.title} • ${item.importantDateDueInDays ?: 0}d"
                     },
             )
         }

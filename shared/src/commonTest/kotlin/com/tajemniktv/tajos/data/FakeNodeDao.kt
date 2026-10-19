@@ -67,6 +67,9 @@ class FakeNodeDao(private val todayPins: FakeTodayPinDao = FakeTodayPinDao()) : 
         return nodes.filter { it.id in ids }
     }
 
+    override suspend fun getChildrenSnapshot(nodeId: Long): List<NodeEntity> =
+        nodes.filter { it.projectId == nodeId || it.areaId == nodeId || it.parentNodeId == nodeId }
+
     override suspend fun insertNode(node: NodeEntity): Long {
         val index = nodes.indexOfFirst { it.id == node.id }
         if (index != -1 && node.id != 0L) {

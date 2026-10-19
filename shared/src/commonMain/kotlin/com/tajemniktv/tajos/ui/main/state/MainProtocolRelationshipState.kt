@@ -84,6 +84,7 @@ data class RelationshipStatusItem(
     val relationshipType: String? = null,
     val daysSinceLastContact: Int? = null,
     val followUpDueInDays: Int? = null,
+    val importantDateDueInDays: Int? = null,
     val isImportant: Boolean = false,
     val linkedItemsCount: Int = 0,
     val pendingReplyCount: Int = 0,
@@ -97,7 +98,7 @@ data class RelationshipStatusItem(
  * @param people A general list of all tracked relationship anchors.
  * @param importantRelationships A subset list of [RelationshipStatusItem] entities explicitly marked as important.
  * @param followUpNeeded A subset list of [RelationshipStatusItem] entities requiring immediate contact or follow-up.
- * @param upcomingImportantDates Contains items with follow-up dueAt values within the next 30 days (not birthdays/anniversaries).
+ * @param upcomingImportantDates People with separately stored important dates within the next 30 days.
  * @param replyQueue A list of unresolved items indicating the user is waiting for an external reply.
  * @param sharedPlans A list of actionable nodes linked collaboratively to specific relationship anchors.
  * @param professors A subset list of [RelationshipStatusItem] entities categorized academically.

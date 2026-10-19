@@ -100,6 +100,10 @@ interface NodeDao : TodayPinDao {
     @Query("SELECT * FROM nodes WHERE id IN (:ids)")
     suspend fun getNodesByIds(ids: List<Long>): List<NodeEntity>
 
+    @Query("SELECT * FROM nodes WHERE projectId = :nodeId OR areaId = :nodeId OR parentNodeId = :nodeId")
+    suspend fun getChildrenSnapshot(nodeId: Long): List<NodeEntity>
+
+
     /**
      * Inserts a new node into the database or replaces an existing one if a conflict occurs.
      *
@@ -207,6 +211,9 @@ interface TrackDao {
  */
 @Dao
 interface RelationDao {
+    @Query("SELECT * FROM relations WHERE fromNodeId = :nodeId OR toNodeId = :nodeId")
+    suspend fun getRelationsSnapshot(nodeId: Long): List<RelationEntity>
+
     @Query("SELECT * FROM relations WHERE fromNodeId = :nodeId OR toNodeId = :nodeId")
     fun getRelationsForNode(nodeId: Long): Flow<List<RelationEntity>>
 
@@ -861,6 +868,12 @@ interface ProtocolDao {
 
     @Upsert
     suspend fun insertProtocolHistory(history: ProtocolHistoryEntity): Long
+
+    @Query("SELECT * FROM protocol_history WHERE id = :historyId")
+    suspend fun getProtocolHistoryById(historyId: Long): ProtocolHistoryEntity?
+
+    @Query("UPDATE protocol_history SET notes = :notes, completed = :completed WHERE id = :historyId")
+    suspend fun updateProtocolSession(historyId: Long, notes: String?, completed: Boolean)
 }
 
 /**

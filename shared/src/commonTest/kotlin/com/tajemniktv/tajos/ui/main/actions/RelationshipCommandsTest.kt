@@ -33,6 +33,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RelationshipCommandsTest {
@@ -72,7 +73,13 @@ class RelationshipCommandsTest {
         testScheduler.advanceUntilIdle()
 
         val updatedNode = repo.getNodeById(nodeId)!!
-        assertNotNull(updatedNode.dueAt)
+        assertNull(updatedNode.dueAt)
+        val tasks = repo.getAllNodes().first().filter { it.node.type == "task" }
+        assertEquals(1, tasks.size)
+        assertNotNull(tasks.single().node.dueAt)
+        assertTrue(repo.getRelationsForNode(nodeId).first().any {
+            it.toNodeId == tasks.single().node.id && it.relationType == "FOLLOW_UP"
+        })
     }
 
     @Test

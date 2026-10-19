@@ -87,6 +87,7 @@ class MainViewModelTest {
 
         override suspend fun getNodeById(id: Long): NodeEntity? = null
         override suspend fun getNodesByIds(ids: List<Long>): List<NodeEntity> = emptyList()
+        override suspend fun getChildrenSnapshot(nodeId: Long): List<NodeEntity> = emptyList()
 
         override suspend fun insertNode(node: NodeEntity): Long = 0
 
@@ -148,6 +149,7 @@ class MainViewModelTest {
     }
 
     class StubRelationDao : RelationDao {
+        override suspend fun getRelationsSnapshot(nodeId: Long): List<RelationEntity> = emptyList()
         override fun getRelationsForNode(nodeId: Long): Flow<List<RelationEntity>> = flowOf(emptyList())
 
         override suspend fun insertRelation(relation: RelationEntity) {

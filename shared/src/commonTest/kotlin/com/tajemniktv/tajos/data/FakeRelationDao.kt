@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeRelationDao : RelationDao {
+    override suspend fun getRelationsSnapshot(nodeId: Long): List<RelationEntity> =
+        relations.filter { it.fromNodeId == nodeId || it.toNodeId == nodeId }
     private val relations = mutableListOf<RelationEntity>()
     private val relationsFlow = MutableStateFlow<List<RelationEntity>>(emptyList())
 

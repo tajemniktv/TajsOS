@@ -40,6 +40,7 @@ import com.tajemniktv.tajos.ui.main.state.TransitionProtocolItem
 import com.tajemniktv.tajos.ui.theme.TajsOSTheme
 import org.jetbrains.compose.resources.stringResource
 import tajsos.composeapp.generated.resources.Res
+import tajsos.composeapp.generated.resources.relationships_follow_up_task
 import tajsos.composeapp.generated.resources.open_loop_action_archive
 import tajsos.composeapp.generated.resources.open_loop_action_convert_decision
 import tajsos.composeapp.generated.resources.open_loop_action_convert_note
@@ -551,6 +552,7 @@ fun PersonRelationshipCard(
     groupedSection: @Composable (String, List<String>) -> Unit,
 ) {
     val person = item.person.node
+    val followUpTitle = stringResource(Res.string.relationships_follow_up_task, person.title)
     val relatedItems by viewModel
         .getRelatedItemsForPerson(person.id)
         .collectAsState(initial = emptyList())
@@ -635,11 +637,11 @@ fun PersonRelationshipCard(
                     label = { Text("CONTACT NOW") },
                 )
                 AssistChip(
-                    onClick = { viewModel.setPersonFollowUpInDays(person, 7) },
+                    onClick = { viewModel.setPersonFollowUpInDays(person, 7, followUpTitle) },
                     label = { Text("FOLLOW-UP +7D") },
                 )
                 AssistChip(
-                    onClick = { viewModel.setPersonFollowUpInDays(person, 14) },
+                    onClick = { viewModel.setPersonFollowUpInDays(person, 14, followUpTitle) },
                     label = { Text("FOLLOW-UP +14D") },
                 )
                 AssistChip(onClick = {

@@ -803,10 +803,11 @@ class AppRepository internal constructor(
      * @return The auto-generated ID of the newly inserted node, or the existing ID if updated.
      */
     suspend fun insertNode(node: NodeEntity): Long = transactions.write {
+        val previous = if (node.id != 0L) nodeDao.getNodeById(node.id) else null
         var id = nodeDao.insertNode(node)
         if (id == -1L) id = node.id
         logEvent("NODE_CREATED", id)
-        syncBelongsToRelations(id, node.projectId, node.areaId)
+        syncBelongsToRelations(id, node.projectId, node.areaId, previous)
         syncTypedFacetsFromNode(node.copy(id = id))
         syncDomainsFromNodeMetadata(node.copy(id = id))
         syncDocumentFromNode(node.copy(id = id))
@@ -944,7 +945,7 @@ class AppRepository internal constructor(
         }
 
         if (oldNode.projectId != node.projectId || oldNode.areaId != node.areaId) {
-            syncBelongsToRelations(node.id, node.projectId, node.areaId)
+            syncBelongsToRelations(node.id, node.projectId, node.areaId, oldNode)
         }
 
         syncTypedFacetsFromNode(node)
@@ -958,25 +959,24 @@ class AppRepository internal constructor(
         nodeId: Long,
         projectId: Long?,
         areaId: Long?,
+        previous: NodeEntity? = null,
     ) {
-        relationDao.deleteBelongsToRelations(nodeId)
-        if (projectId != null) {
-            relationDao.insertRelation(
-                RelationEntity(
-                    fromNodeId = nodeId,
-                    toNodeId = projectId,
-                    relationType = "BELONGS_TO",
-                ),
-            )
-        }
-        if (areaId != null) {
-            relationDao.insertRelation(
-                RelationEntity(
-                    fromNodeId = nodeId,
-                    toNodeId = areaId,
-                    relationType = "BELONGS_TO",
-                ),
-            )
+        val targets = setOfNotNull(projectId, areaId)
+        val previousTargets = setOfNotNull(previous?.projectId, previous?.areaId)
+        // Pointer edits own only their old/new membership edges, not every graph membership.
+        relationDao.getBelongsToRelations(nodeId).filter {
+            it.toNodeId in previousTargets && it.toNodeId !in targets
+        }.forEach { relationDao.deleteRelation(it) }
+        targets.forEach { targetId ->
+            if (!relationDao.anyRelationExists(nodeId, targetId, "BELONGS_TO")) {
+                relationDao.insertRelation(
+                    RelationEntity(
+                        fromNodeId = nodeId,
+                        toNodeId = targetId,
+                        relationType = "BELONGS_TO",
+                    ),
+                )
+            }
         }
     }
 
@@ -1223,6 +1223,16 @@ class AppRepository internal constructor(
      * @param node The node to delete.
      */
     suspend fun deleteNode(node: NodeEntity): Unit = transactions.write {
+        // Preserve every child, including archived children, and detach only this target.
+        nodeDao.getChildrenSnapshot(node.id).filter { it.id != node.id }.forEach { child ->
+            patchNode(child.id) { current ->
+                current.copy(
+                    projectId = current.projectId.takeUnless { it == node.id },
+                    areaId = current.areaId.takeUnless { it == node.id },
+                    parentNodeId = current.parentNodeId.takeUnless { it == node.id },
+                )
+            }
+        }
         relationDao.deleteRelationsForNode(node.id)
         tagDao.detachAllTagsFromNode(node.id)
         attachmentDao.deleteAttachmentsForNode(node.id)
@@ -1408,6 +1418,25 @@ class AppRepository internal constructor(
     }
 
     suspend fun deleteRelation(relation: RelationEntity) = relationDao.deleteRelation(relation)
+
+    /** D09: the linked Task owns its actionable date; the Person's legacy dueAt is left intact. */
+    suspend fun setPersonFollowUp(personId: Long, timestamp: Long?, title: String): Unit = transactions.write {
+        val person = nodeDao.getNodeById(personId) ?: return@write
+        require(person.type == "person")
+        val taskIds = relationDao.getRelationsSnapshot(personId)
+            .filter { it.fromNodeId == personId && it.relationType == "FOLLOW_UP" }.map { it.toNodeId }
+        val activeTasks = nodeDao.getNodesByIds(taskIds)
+            .filter { it.type == "task" && it.status == "active" }.sortedBy { it.id }
+        if (timestamp == null) {
+            activeTasks.forEach { updateNodeStatus(it.id, TaskState.ARCHIVED) }
+        } else if (activeTasks.isNotEmpty()) {
+            patchNode(activeTasks.first().id) { it.copy(dueAt = timestamp) }
+        } else {
+            val taskId = insertNode(NodeEntity(type = "task", title = title, dueAt = timestamp,
+                openLoopType = "follow_up", inboxState = false))
+            insertRelation(RelationEntity(fromNodeId = personId, toNodeId = taskId, relationType = "FOLLOW_UP"))
+        }
+    }
 
     // Tags
     /**
@@ -1796,6 +1825,12 @@ class AppRepository internal constructor(
         return id
     }
 
+    /** Saves only the explicitly identified run. Missing history never falls back to another run. */
+    suspend fun saveProtocolSession(historyId: Long, notes: String, completed: Boolean): Unit = transactions.write {
+        checkNotNull(protocolDao.getProtocolHistoryById(historyId)) { "Protocol session no longer exists" }
+        protocolDao.updateProtocolSession(historyId, notes, completed)
+    }
+
     // Decisions
 
     /**
@@ -2024,9 +2059,10 @@ class AppRepository internal constructor(
     /** Imports old node-only backups and rebuilds all node-derived tables without creation logs. */
     suspend fun importLegacyNodes(nodes: List<NodeEntity>): Int = transactions.write {
         nodes.forEach { node ->
+            val previous = if (node.id != 0L) nodeDao.getNodeById(node.id) else null
             val insertedId = nodeDao.insertNode(node)
             val restored = node.copy(id = if (insertedId == -1L) node.id else insertedId)
-            syncBelongsToRelations(restored.id, restored.projectId, restored.areaId)
+            syncBelongsToRelations(restored.id, restored.projectId, restored.areaId, previous)
             syncTypedFacetsFromNode(restored)
             syncDomainsFromNodeMetadata(restored)
             syncDocumentFromNode(restored)

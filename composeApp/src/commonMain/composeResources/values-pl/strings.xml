@@ -1212,6 +1212,9 @@
     </plurals>
     <string name="dash_no_active_task">Brak aktywnego zadania</string>
     <string name="dash_choose_active_task">Otwórz Zadania, aby wybrać, na czym się skupić.</string>
+    <string name="protocols_session_save_failed">Nie udało się zapisać sesji. Twoje notatki pozostają tutaj. Spróbuj ponownie.</string>
+    <string name="relationships_follow_up_task">Skontaktuj się z %1$s</string>
+    <string name="protocols_history">Historia sesji</string>
 </resources>
 
 

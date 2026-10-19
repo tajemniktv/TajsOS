@@ -15,8 +15,10 @@ import com.tajemniktv.tajos.ui.main.calculators.findPlaybookTemplate
 import com.tajemniktv.tajos.ui.main.calculators.findProtocolTemplate
 import com.tajemniktv.tajos.ui.main.calculators.normalizeProtocolLabel
 import com.tajemniktv.tajos.ui.main.state.PlaybookTemplate
+import com.tajemniktv.tajos.ui.main.state.ProtocolSessionController
 import com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -42,6 +44,8 @@ class ProtocolCommands(
     private val playbookTemplates: () -> List<PlaybookTemplate>,
 ) {
 
+    val session = ProtocolSessionController(scope, ::startProtocolRun, repository::saveProtocolSession)
+
     companion object {
         /** Cached regex for replacing non-alphanumeric characters with underscores to prevent recompilation. */
         private val nonAlphaNumericUnderscoreRegex = Regex("[^a-z0-9]+")
@@ -60,50 +64,52 @@ class ProtocolCommands(
         protocolLabel: String,
         source: String = "dashboard",
     ) {
-        scope.launch {
-            val normalized = protocolLabel.trim()
-            val template = findProtocolTemplate(protocolTemplates(), normalized)
-            val existing =
-                currentNodes()
-                    .firstOrNull {
-                        it.node.type == "protocol" &&
-                            normalizeProtocolLabel(it.node.title) ==
-                            normalizeProtocolLabel(
-                                normalized,
-                            )
-                    }?.node
+        session.start(protocolLabel, source)
+    }
 
-            val protocolNodeId =
-                if (existing != null) {
-                    if (existing.content.isBlank() && template != null) {
-                        repository.updateNode(
-                            existing.copy(
-                                content = buildProtocolChecklistContent(template),
-                                updatedAt = Clock.System.now().toEpochMilliseconds(),
-                            ),
+    private suspend fun startProtocolRun(protocolLabel: String, source: String): Long {
+        val normalized = protocolLabel.trim()
+        val template = findProtocolTemplate(protocolTemplates(), normalized)
+        val existing =
+            repository.getNodesByType("protocol").first()
+                .firstOrNull {
+                    normalizeProtocolLabel(it.title) ==
+                        normalizeProtocolLabel(
+                            template?.label ?: normalized,
                         )
-                    }
-                    existing.id
-                } else {
-                    repository.insertNode(
-                        NodeEntity(
-                            type = "protocol",
-                            title = template?.label ?: normalized,
-                            content =
-                                template?.let { buildProtocolChecklistContent(it) }
-                                    ?: "Operational protocol trigger: $normalized",
-                            inboxState = false,
+                }
+
+        val protocolNodeId =
+            if (existing != null) {
+                if (existing.content.isBlank() && template != null) {
+                    repository.updateNode(
+                        existing.copy(
+                            content = buildProtocolChecklistContent(template),
+                            updatedAt = Clock.System.now().toEpochMilliseconds(),
                         ),
                     )
                 }
+                existing.id
+            } else {
+                repository.insertNode(
+                    NodeEntity(
+                        type = "protocol",
+                        title = template?.label ?: normalized,
+                        content =
+                            template?.let { buildProtocolChecklistContent(it) }
+                                ?: "Operational protocol trigger: $normalized",
+                        inboxState = false,
+                    ),
+                )
+            }
 
-            repository.insertProtocolHistory(
-                ProtocolHistoryEntity(
-                    protocolNodeId = protocolNodeId,
-                    notes = "Triggered from $source",
-                ),
-            )
-        }
+        return repository.insertProtocolHistory(
+            ProtocolHistoryEntity(
+                protocolNodeId = protocolNodeId,
+                notes = "Triggered from $source",
+                completed = false,
+            ),
+        )
     }
 
     fun applyProtocolTemplate(protocolLabel: String) {

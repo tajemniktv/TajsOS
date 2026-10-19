@@ -93,6 +93,23 @@ class ProtocolCommandsTest {
 
 
     @Test
+    fun repeatedRunsReuseProtocolAndKeepSeparateHistoryWithoutSnapshotRefresh() = runTest {
+        val (repo, commands) = setupTestEnvironment(this)
+        commands.triggerProtocol("Routine", "test")
+        testScheduler.advanceUntilIdle()
+        val first = commands.session.state.value.historyId
+        commands.session.editNotes("First run notes")
+        commands.triggerProtocol("Routine", "test")
+        testScheduler.advanceUntilIdle()
+        val node = assertSingleProtocolNode(repo, "Routine")
+        val runs = repo.getAllProtocolHistory().first()
+        assertEquals(2, runs.size)
+        assertTrue(runs.all { it.protocolNodeId == node.id })
+        assertEquals("First run notes", runs.single { it.id == first }.notes)
+        assertTrue(commands.session.state.value.historyId != first)
+    }
+
+    @Test
     fun testTriggerProtocolCreatesNewNode() = runTest {
         val scope = TestScope(testScheduler)
         val (repo, commands) = setupTestEnvironment(scope)

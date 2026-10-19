@@ -67,6 +67,7 @@ class RepositoryDelegationTest {
 
         override suspend fun getNodeById(id: Long): NodeEntity? = null
         override suspend fun getNodesByIds(ids: List<Long>): List<NodeEntity> = emptyList()
+        override suspend fun getChildrenSnapshot(nodeId: Long): List<NodeEntity> = emptyList()
 
         override suspend fun insertNode(node: NodeEntity): Long = 0L
 
@@ -123,6 +124,7 @@ class RepositoryDelegationTest {
     }
 
     private class FakeRelationDao : RelationDao {
+        override suspend fun getRelationsSnapshot(nodeId: Long): List<RelationEntity> = emptyList()
         override fun getRelationsForNode(nodeId: Long): Flow<List<RelationEntity>> =
             flowOf(emptyList())
 

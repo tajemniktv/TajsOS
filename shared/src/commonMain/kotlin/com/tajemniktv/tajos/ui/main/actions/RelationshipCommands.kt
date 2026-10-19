@@ -7,6 +7,7 @@ package com.tajemniktv.tajos.ui.main.actions
 import com.tajemniktv.tajos.data.AppRepository
 import com.tajemniktv.tajos.data.NodeEntity
 import com.tajemniktv.tajos.data.TemplateEntity
+import com.tajemniktv.tajos.data.withPersonImportantDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -46,7 +47,7 @@ class RelationshipCommands(
      */
     fun setPersonLastContactNow(person: NodeEntity) {
         if (person.type != "person") return
-        updateNode(person.copy(lastContactAt = Clock.System.now().toEpochMilliseconds()))
+        scope.launch { repository.patchNode(person.id) { it.copy(lastContactAt = Clock.System.now().toEpochMilliseconds()) } }
     }
 
     /**
@@ -59,6 +60,7 @@ class RelationshipCommands(
     fun setPersonFollowUpInDays(
         person: NodeEntity,
         days: Int?,
+        title: String = person.title,
     ) {
         if (person.type != "person") return
         val followUpAt =
@@ -70,7 +72,7 @@ class RelationshipCommands(
                     .plus(days.coerceIn(1, 365), DateTimeUnit.DAY, TimeZone.currentSystemDefault())
                     .toEpochMilliseconds()
             }
-        updateNode(person.copy(dueAt = followUpAt))
+        scope.launch { repository.setPersonFollowUp(person.id, followUpAt, title) }
     }
 
     fun setPersonImportantDate(
@@ -78,7 +80,7 @@ class RelationshipCommands(
         timestamp: Long?,
     ) {
         if (person.type != "person") return
-        updateNode(person.copy(dueAt = timestamp))
+        scope.launch { repository.patchNode(person.id) { it.withPersonImportantDate(timestamp) } }
     }
 
     fun setPersonSocialEnergyNotes(
@@ -86,7 +88,7 @@ class RelationshipCommands(
         notes: String?,
     ) {
         if (person.type != "person") return
-        updateNode(person.copy(socialEnergyNotes = notes?.trim()?.ifBlank { null }))
+        scope.launch { repository.patchNode(person.id) { it.copy(socialEnergyNotes = notes?.trim()?.ifBlank { null }) } }
     }
 
     fun setPersonRelationshipContext(
@@ -94,7 +96,7 @@ class RelationshipCommands(
         context: String?,
     ) {
         if (person.type != "person") return
-        updateNode(person.copy(relationshipContext = context?.trim()?.ifBlank { null }))
+        scope.launch { repository.patchNode(person.id) { it.copy(relationshipContext = context?.trim()?.ifBlank { null }) } }
     }
 
     fun markImportantRelationship(
