@@ -86,8 +86,20 @@ This layer may call into domain/data logic, but should avoid becoming the place 
   `NoteEditController` keeps per-item drafts, coalesces writes, and retains failed text for retry
   across Notes route changes. Drafts are in memory; abrupt process termination is not draft recovery.
 - Track check-ins and medication joins commit together. Review completion commits its reflection,
-  review row, and optional check-in together. Repeated check-ins remain append-only pending the
-  daily-check-in product decision.
+  review row, and optional check-in together. Current saves append check-ins. The agreed target
+  is separately editable timestamped check-ins with derived daily summaries; editing and summary
+  aggregation are not implemented by the atomic-write fix.
+- Parent deletion preserves children and detaches their Project, Area, and parent pointers in
+  the same transaction. Pointer changes reconcile only their matching membership edges; independent
+  graph memberships remain. Surviving children can be reassigned.
+- Protocol session drafts belong to the root presentation lifetime and carry an explicit history
+  ID. End saves notes to that history before clearing; switching runs saves the previous draft.
+  Failed saves retain the session for retry. Drafts do not provide process-crash recovery.
+- A Person's important date lives in `PeopleMetadata.importantDateEpochMs`. An actionable follow-up
+  is a canonical Task connected by a directed `FOLLOW_UP` relation; its due date belongs to the Task.
+  Rescheduling reuses the active Task; clearing archives it, preserving history. Completed Tasks
+  are retained, and a subsequent follow-up creates a new Task. Ambiguous legacy Person `dueAt`
+  values remain preserved and are not interpreted as either date role.
 - One shared local-date signal switches existing Today queries across midnight or device timezone
   changes, checking the device clock while subscribed. The supported refresh bound is about one second.
 
@@ -156,6 +168,32 @@ with cross-cutting layers such as:
 - review/tracking surfaces.
 
 The architecture should reinforce this shared ontology rather than encourage every new feature to invent its own standalone mini-database and UI universe.
+
+### Agreed target contracts
+
+These directions guide incremental work; they do not describe every current query or writer.
+
+- **Hybrid ownership:** a shared Node core plus typed facets, with one authoritative owner per
+  field. Define each field's writer, readers, and compatibility projection before transitioning it.
+  Writable mirrors must not become competing authorities.
+- **Membership:** Tasks inherit their Project's Area unless explicitly overridden with an Area
+  or explicit no Area. Inheritance, assignment, and absence must be distinguishable. Explicit
+  domain assignments take priority; heuristics suggest or infer only for unclassified items.
+- **Time:** daily/weekly/monthly recurrence follows calendar rules, retaining original anchors
+  and timezone semantics. Existing fixed-duration recurrence still needs replacement; short-month
+  and DST edge policies need specification. Track daily summaries derive from timestamped check-ins.
+- **Identity:** a local Profile exists by default (Operator); an optional remote Account is a
+  separate identity. Local operation must not require remote account creation.
+- **Durability:** development profiles may be disposable. Protect real user data before public
+  release. Current recovery files remain private and scoped; sanitized exports are separate work,
+  and complete portable archives come later.
+- **Future synchronization:** local-first, initially one owner across devices, with eventual
+  direct/self-hosted sync. Cover reasonably portable data, attachments, and meaningful preferences.
+  Managed hosting and collaboration come later. Decide privacy/encryption during sync development;
+  E2EE is not a current guarantee. The experimental server does not establish production readiness.
+
+The accepted decision registry and outstanding implementation choices are in
+[the audit decision record](.codex/docs/AUDIT-DECISIONS.md).
 
 ## Architectural constraints
 

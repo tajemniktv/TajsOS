@@ -56,10 +56,32 @@ Secondary / later:
 - keep the visual identity tactile, high-end, and system-like
 
 ### Data / architecture
-- continue moving toward typed, explicit models
+- evolve the shared Node core and typed facets with one authoritative owner per field
 - reduce overloaded generic structures where they hurt clarity
 - preserve local-first behavior as a default assumption
 - keep cross-cutting layers like relations, schedules, and reminders first-class
+- implement effective Area inheritance with explicit overrides, including no Area
+- prioritize explicit domain classification over heuristic fallback
+- replace duration-based daily/weekly/monthly recurrence with calendar rules that preserve anchors
+- add ID-based editing of timestamped Track check-ins and derived daily summaries
+- protect real user data before public release; development profiles may remain disposable
+
+### Agreed workflow and scope
+- support quick Inbox capture and direct structured creation without mandatory triage
+- experiment with calmer fresh-profile Dashboard defaults: capture, next actions, upcoming commitments;
+  preserve full customization and saved layouts
+- retain Saved Views persistence groundwork; defer UI until shared query/filter/ownership semantics settle
+- preserve calendar ICS and Android sharing; defer a broad connector ecosystem
+- keep private, clearly scoped recovery separate from sanitized sharing exports; complete portable
+  backups come later
+- keep the default local Operator Profile separate from any optional remote Account
+- pursue direct/self-hosted synchronization eventually, single-owner multi-device first, including
+  reasonably portable attachments and meaningful preferences; defer encryption choices until that work
+- defer managed hosting, collaboration, and formal release/signing/support policies
+
+These are accepted directions, not a shipped-feature list. See
+[the audit decision record](.codex/docs/AUDIT-DECISIONS.md) for the stable D01–D20 mapping and
+remaining implementation choices.
 
 ### Quality
 - improve documentation discipline

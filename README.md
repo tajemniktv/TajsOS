@@ -28,7 +28,7 @@ Firebase client configuration. The public CI placeholder is only for build check
 
 The app is built around a small set of shared life objects that can still stay connected:
 
-- **Inbox captures** for fast intake before forced classification
+- **Inbox captures** for fast unstructured intake
 - **Tasks** for execution
 - **Notes** for durable knowledge and reference
 - **Records** for chronological reflections, logs, and observations
@@ -38,6 +38,8 @@ The app is built around a small set of shared life objects that can still stay c
 - **Focus, review, and tracking data** as read models over shared life objects
 
 Instead of splitting everything into isolated tools, TajsOS tries to make them work as one system.
+Quick Inbox capture and direct structured creation are both supported workflows; there is no
+mandatory Inbox detour for a new Task or Note.
 
 ### Local persistence shape
 
@@ -53,8 +55,8 @@ deeper behavior into typed companion tables instead of growing one giant nullabl
   of expanding string-matched date logic.
 - `RichContentDocumentEntity` provides optional long-form/structured bodies without turning the whole
   ontology into generic blocks.
-- Saved views are persisted as projections over typed shared objects, not as a spreadsheet engine or
-  competing item type.
+- Saved Views have persistence groundwork over typed shared objects; their UI is deferred until
+  query, filter, and field-ownership semantics are settled.
 
 This keeps the ontology small, typed, and local-first while still leaving room for richer
 knowledge, review, and planning surfaces.
@@ -65,6 +67,15 @@ knowledge, review, and planning surfaces.
 
 TajsOS is in a **highly experimental** stage and the product, architecture, and UX may still change
 significantly.
+
+Development profiles may be disposable: unsupported schema upgrades can reset local data.
+Private recovery exports cover Room data, with external attachment bytes and device settings
+outside their scope. Complete portable backups and separate sanitized sharing exports are future work.
+
+Deleting a parent preserves its children and detaches their membership pointers. Person important
+dates are separate from actionable follow-up Tasks. Protocol session notes save to their specific
+history entry and can be read in Session history; failed saves retain the current draft for retry.
+Unsaved drafts are held in memory and do not provide crash recovery.
 
 ### Current priorities
 
