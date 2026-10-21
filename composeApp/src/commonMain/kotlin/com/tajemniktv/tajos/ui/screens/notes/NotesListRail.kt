@@ -205,6 +205,8 @@ private fun NotesDomainRow(
             NotesDomain.STUDY to stringResource(Res.string.notes_workspace_study),
             NotesDomain.WORK to stringResource(Res.string.notes_workspace_work),
             NotesDomain.HEALTH to stringResource(Res.string.notes_workspace_health),
+            NotesDomain.FINANCES to notesDomainLabel(NotesDomain.FINANCES),
+            NotesDomain.RELATIONSHIPS to notesDomainLabel(NotesDomain.RELATIONSHIPS),
         ).forEach { (domain, label) ->
             NotesTokenButton(
                 label = label,
@@ -321,7 +323,7 @@ fun NotesListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(Res.string.notes_workspace_item_meta, notesDomainLabel(note.domain), relativeDateLabel(note.updatedAt)),
+                    text = stringResource(Res.string.notes_workspace_item_meta, notesDomainLabel(note), relativeDateLabel(note.updatedAt)),
                     style = MaterialTheme.typography.labelSmall,
                     color = TajsOSTheme.Muted,
                     maxLines = 1,

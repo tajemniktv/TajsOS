@@ -130,7 +130,7 @@ fun NotesContextPanel(
             item {
                 ContextSection(title = stringResource(Res.string.notes_workspace_domain), icon = Icons.Default.Category) {
                     Text(
-                        notesDomainLabel(selectedNote.domain),
+                        notesDomainLabel(selectedNote),
                         color = TajsOSTheme.Text,
                     )
                 }

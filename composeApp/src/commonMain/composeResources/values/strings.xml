@@ -1379,6 +1379,8 @@
     <string name="protocols_session_save_failed">Could not save the session. Your notes are kept here. Try again.</string>
     <string name="relationships_follow_up_task">Follow up with %1$s</string>
     <string name="protocols_history">Session history</string>
+    <string name="domain_inferred_label">%1$s · Inferred</string>
+    <string name="domain_unclassified">Unclassified</string>
 </resources>
 
 

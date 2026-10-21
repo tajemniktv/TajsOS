@@ -63,6 +63,7 @@ import com.tajemniktv.tajos.ui.components.screen.ScreenScrollBehavior
 import com.tajemniktv.tajos.ui.lens.LensUiContract
 import com.tajemniktv.tajos.ui.main.state.VaultsSnapshot
 import com.tajemniktv.tajos.ui.screens.GroupedOpenLoopSection
+import com.tajemniktv.tajos.ui.lens.domainItemTitle
 import com.tajemniktv.tajos.ui.theme.TajsOSTheme
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -259,10 +260,11 @@ internal fun VaultsLayer(
             ).flatMap { it }.maxOfOrNull { it.node.updatedAt }
         }
 
+    val sections = buildSectionModels(snapshot)
     val filteredSections =
-        remember(snapshot, searchQuery) {
+        remember(sections, searchQuery) {
             val query = searchQuery.trim()
-            buildSectionModels(snapshot).filter { section ->
+            sections.filter { section ->
                 query.isBlank() ||
                     section.title.contains(query, ignoreCase = true) ||
                     section.items.any { it.contains(query, ignoreCase = true) }
@@ -800,11 +802,12 @@ private data class VaultSectionModel(
     val items: List<String>,
 )
 
+@Composable
 private fun buildSectionModels(snapshot: VaultsSnapshot): List<VaultSectionModel> =
     listOf(
         VaultSectionModel("REFERENCE LIBRARY", snapshot.referenceLibrary.map { it.node.title }),
         VaultSectionModel("IMPORTANT LINKS", snapshot.importantLinks.map { it.node.title }),
-        VaultSectionModel("HEALTH REFERENCE", snapshot.healthReference.map { it.node.title }),
+        VaultSectionModel("HEALTH REFERENCE", snapshot.healthReference.map { domainItemTitle(it) }),
         VaultSectionModel(
             "INSTITUTIONAL REFERENCE",
             snapshot.institutionalReference.map { it.node.title },

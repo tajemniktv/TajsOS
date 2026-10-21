@@ -10,17 +10,9 @@ import kotlinx.serialization.Serializable
  * Built-in, first-class LifeOS domains.
  *
  * Domains are product-level lenses over shared system data and are not equivalent
- * to user-defined Areas. TajsOS utilizes heuristic-based, zero-configuration logic
- * (e.g., implicit keyword matching) for categorizing domains rather than requiring
- * explicit user associations.
- *
- * This implicit matching (implemented in [com.tajemniktv.tajos.domain.lens.DomainLensQueries])
- * intentionally bypasses explicit assignments like [com.tajemniktv.tajos.data.ItemDomainEntity]
- * to provide a seamless user experience, ensuring items surface in appropriate lenses
- * without requiring the user to constantly curate their metadata.
- *
- * While explicit tracking models may still exist in the schema, they are superseded
- * by this heuristic design to ensure low-friction item capture.
+ * to user-defined Areas. Explicit ItemDomainEntity assignments control membership in
+ * every assigned domain. For unclassified items, DomainLensQueries infers Finance/Health
+ * membership from existing signals so capture does not require manual classification.
  */
 @Serializable
 enum class DomainKind {

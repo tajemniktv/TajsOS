@@ -8,6 +8,8 @@ import com.tajemniktv.tajos.data.NodeEntity
 import com.tajemniktv.tajos.data.NodeWithPin
 import com.tajemniktv.tajos.data.RelationEntity
 import com.tajemniktv.tajos.data.isTaskItem
+import com.tajemniktv.tajos.domain.DomainKind
+import com.tajemniktv.tajos.domain.lens.DomainLensQueries
 
 /**
  * Local domain grouping used by the Notes workspace left-rail filters.
@@ -17,6 +19,8 @@ enum class NotesDomain {
     STUDY,
     WORK,
     HEALTH,
+    FINANCES,
+    RELATIONSHIPS,
 }
 
 /**
@@ -55,7 +59,8 @@ data class NotesWorkspaceItem(
     val isPinned: Boolean,
     val isFavorite: Boolean,
     val isArchived: Boolean,
-    val domain: NotesDomain,
+    val domains: Set<NotesDomain>,
+    val isDomainInferred: Boolean,
     val tags: List<String>,
     val linkedTaskIds: List<Long>,
     val attachmentsSummary: List<String>,
@@ -67,7 +72,6 @@ data class NotesWorkspaceItem(
  */
 fun NodeWithPin.toNotesWorkspaceItem(
     linkedTaskIds: List<Long>,
-    inferredDomain: NotesDomain,
 ): NotesWorkspaceItem =
     NotesWorkspaceItem(
         id = node.id,
@@ -83,7 +87,8 @@ fun NodeWithPin.toNotesWorkspaceItem(
         isPinned = node.isSticky || isPinnedToToday,
         isFavorite = node.isPinned,
         isArchived = node.status == "archived",
-        domain = inferredDomain,
+        domains = notesDomains(this),
+        isDomainInferred = domainAssignments.isEmpty(),
         tags = tags.map { it.name },
         linkedTaskIds = linkedTaskIds,
         attachmentsSummary = emptyList(),
@@ -91,34 +96,34 @@ fun NodeWithPin.toNotesWorkspaceItem(
     )
 
 /**
- * Infers a lightweight domain for the notes workspace based on available metadata.
+ * First-class memberships share the lens resolver. Personal/Work remain local workspace
+ * buckets, used only when no first-class domain applies; they are never persisted as domains.
+ * Multiple explicit memberships remain independently filterable.
  */
-fun inferNotesDomain(node: NodeWithPin): NotesDomain {
-    val searchable =
-        buildString {
-            append(node.node.title)
-            append(' ')
-            append(node.node.content.take(180))
-            append(' ')
-            append(node.tags.joinToString(" ") { it.name })
-        }.lowercase()
-    return when {
-        searchable.contains("study") || searchable.contains("exam") || searchable.contains("course") -> {
-            NotesDomain.STUDY
+fun notesDomains(node: NodeWithPin): Set<NotesDomain> {
+    val membership = DomainLensQueries.membership(node)
+    val domains = membership.domains.map { domain ->
+        when (domain) {
+            DomainKind.EDUCATION -> NotesDomain.STUDY
+            DomainKind.HEALTH -> NotesDomain.HEALTH
+            DomainKind.FINANCES -> NotesDomain.FINANCES
+            DomainKind.RELATIONSHIPS -> NotesDomain.RELATIONSHIPS
         }
+    }.toSet()
+    if (membership.isExplicit || domains.isNotEmpty()) return domains
 
-        searchable.contains("work") || searchable.contains("client") || searchable.contains("meeting") -> {
-            NotesDomain.WORK
-        }
-
-        searchable.contains("health") || searchable.contains("med") || searchable.contains("symptom") -> {
-            NotesDomain.HEALTH
-        }
-
-        else -> {
-            NotesDomain.PERSONAL
-        }
-    }
+    val searchable = buildString {
+        append(node.node.title)
+        append(' ')
+        append(node.node.content.take(180))
+        append(' ')
+        append(node.tags.joinToString(" ") { it.name })
+    }.lowercase()
+    return setOf(when {
+        searchable.contains("study") || searchable.contains("exam") || searchable.contains("course") -> NotesDomain.STUDY
+        searchable.contains("work") || searchable.contains("client") || searchable.contains("meeting") -> NotesDomain.WORK
+        else -> NotesDomain.PERSONAL
+    })
 }
 
 /**

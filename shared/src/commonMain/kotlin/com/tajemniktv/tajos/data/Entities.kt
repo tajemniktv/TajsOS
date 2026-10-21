@@ -822,6 +822,7 @@ data class NodeSnapshotEntity(
  * current-date assignment before exposing this model to UI callers.
  * @property tags The list of tags associated with the node, retrieved via a junction table.
  * @property snapshots The historical content snapshots associated with the node.
+ * @property domainAssignments Persisted explicit memberships, including non-primary assignments.
  */
 @Immutable
 data class NodeWithPin(
@@ -847,6 +848,11 @@ data class NodeWithPin(
         entityColumn = "nodeId",
     )
     val snapshots: List<NodeSnapshotEntity> = emptyList(),
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "itemId",
+    )
+    val domainAssignments: List<ItemDomainEntity> = emptyList(),
 ) {
     /**
      * Current-date assignment flag on repository-projected rows. Raw DAO relation rows are

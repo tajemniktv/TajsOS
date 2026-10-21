@@ -77,7 +77,6 @@ fun NotesRoute(
                 .map { nodeWithPin ->
                     nodeWithPin.toNotesWorkspaceItem(
                         linkedTaskIds = linkedTaskIndex[nodeWithPin.node.id].orEmpty(),
-                        inferredDomain = inferNotesDomain(nodeWithPin),
                     )
                 }
         }
@@ -132,7 +131,7 @@ fun NotesRoute(
                             NotesListFilter.FAVORITES -> !note.isArchived && note.isFavorite
                             NotesListFilter.ARCHIVE -> note.isArchived
                         }
-                    val matchesDomain = domainFilter == null || note.domain == domainFilter
+                    val matchesDomain = domainFilter == null || domainFilter in note.domains
                     matchesQuery && matchesFilter && matchesDomain
                 }.sortedWith(
                     when (sortOrder) {

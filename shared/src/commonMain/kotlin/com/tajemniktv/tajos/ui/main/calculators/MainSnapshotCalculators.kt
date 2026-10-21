@@ -5,6 +5,7 @@
 package com.tajemniktv.tajos.ui.main.calculators
 
 import com.tajemniktv.tajos.data.*
+import com.tajemniktv.tajos.domain.lens.DomainLensQueries
 import com.tajemniktv.tajos.ui.main.state.CapacitySnapshot
 import com.tajemniktv.tajos.ui.main.state.CombinedDirectionSnapshot
 import com.tajemniktv.tajos.ui.main.state.CoreLifeOSShiftItem
@@ -1625,22 +1626,7 @@ fun calculateVaultsSnapshot(nodes: List<NodeWithPin>): VaultsSnapshot {
                 hasTag(it, "vault_links") ||
                 it.node.mediaType == "link"
         }
-    val healthReference =
-        knowledgeItems.filter {
-            hasTag(it, "health_reference") ||
-                hasTag(it, "vault_medical") ||
-                matchesAny(
-                    it.node.title,
-                    listOf(
-                        "medical",
-                        "health",
-                        "doctor",
-                        "prescription",
-                        "symptom",
-                        "insurance",
-                    ),
-                )
-        }
+    val healthReference = DomainLensQueries.healthKnowledgeItems(nodes)
     val institutionalReference =
         knowledgeItems.filter {
             hasTag(it, "institutional_reference") ||

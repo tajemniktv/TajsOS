@@ -130,7 +130,7 @@ fun NotesEditorPane(
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(modifier = Modifier.fillMaxWidth().widthIn(max = 880.dp)) {
                     Text(
-                        text = stringResource(Res.string.notes_workspace_breadcrumb, notesDomainLabel(note.domain)),
+                        text = stringResource(Res.string.notes_workspace_breadcrumb, notesDomainLabel(note)),
                         style = MaterialTheme.typography.labelSmall,
                         color = TajsOSTheme.Muted,
                     )

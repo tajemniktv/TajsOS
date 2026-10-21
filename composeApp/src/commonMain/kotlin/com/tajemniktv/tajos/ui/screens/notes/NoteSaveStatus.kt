@@ -4,6 +4,10 @@
 
 package com.tajemniktv.tajos.ui.screens.notes
 
+import tajsos.composeapp.generated.resources.domain_inferred_label
+import tajsos.composeapp.generated.resources.domain_unclassified
+import tajsos.composeapp.generated.resources.screen_finances
+import tajsos.composeapp.generated.resources.screen_relationships
 import tajsos.composeapp.generated.resources.Res
 import tajsos.composeapp.generated.resources.notes_workspace_health
 import tajsos.composeapp.generated.resources.notes_workspace_personal
@@ -41,4 +45,13 @@ internal fun notesDomainLabel(domain: NotesDomain): String = stringResource(when
     NotesDomain.STUDY -> Res.string.notes_workspace_study
     NotesDomain.WORK -> Res.string.notes_workspace_work
     NotesDomain.HEALTH -> Res.string.notes_workspace_health
+    NotesDomain.FINANCES -> Res.string.screen_finances
+    NotesDomain.RELATIONSHIPS -> Res.string.screen_relationships
 })
+
+@Composable
+internal fun notesDomainLabel(note: NotesWorkspaceItem): String {
+    val label = NotesDomain.entries.filter { it in note.domains }.map { notesDomainLabel(it) }.joinToString(" / ")
+        .ifEmpty { stringResource(Res.string.domain_unclassified) }
+    return if (note.isDomainInferred) stringResource(Res.string.domain_inferred_label, label) else label
+}

@@ -50,6 +50,7 @@ import com.tajemniktv.tajos.data.isRecordItem
 import com.tajemniktv.tajos.data.isTaskItem
 import com.tajemniktv.tajos.ui.components.cards.MaintenanceCard
 import com.tajemniktv.tajos.ui.components.common.EmptyState
+import com.tajemniktv.tajos.ui.lens.domainItemTitle
 import com.tajemniktv.tajos.ui.lens.LensUiContract
 import com.tajemniktv.tajos.ui.screens.maintenanceTypes
 import com.tajemniktv.tajos.ui.theme.TajsOSTheme
@@ -195,7 +196,7 @@ internal fun renderFinanceActivityBlock(context: FinanceDashboardContext) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            item.node.title,
+                            domainItemTitle(item),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium,
@@ -350,6 +351,7 @@ internal fun renderFinanceQueueListBlock(context: FinanceDashboardContext) {
     for (item in context.itemsInView) {
         MaintenanceCard(
             item = item,
+            title = domainItemTitle(item.node),
             areaName = areasById[item.node.node.areaId]?.title,
             maintenanceTypes = maintenanceTypes,
             onEditNode = context.onEditNode,

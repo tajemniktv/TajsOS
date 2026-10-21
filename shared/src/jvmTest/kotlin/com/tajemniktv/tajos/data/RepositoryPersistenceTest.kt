@@ -9,7 +9,12 @@ import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.tajemniktv.tajos.domain.DomainKind
+import com.tajemniktv.tajos.domain.lens.DomainLensQueries
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -25,6 +30,51 @@ class RepositoryPersistenceTest {
         Room.inMemoryDatabaseBuilder<AppDatabase>(factory = AppDatabaseConstructor::initialize)
             .setDriver(BundledSQLiteDriver())
             .build()
+
+    @Test
+    fun domainAssignmentChangesRefreshLiveAndScopedReadModelsWithoutEditingNodes() = runBlocking {
+        val db = database()
+        try {
+            val repository = AppRepository(db)
+            repository.insertNode(NodeEntity(id = 10, type = "project", title = "Project"))
+            repository.insertNode(NodeEntity(id = 20, type = "area", title = "Area"))
+            val original = NodeEntity(id = 1, type = "note", title = "Doctor invoice", projectId = 10, areaId = 20)
+            repository.insertNode(original)
+            val updates = Channel<List<NodeWithPin>>(Channel.UNLIMITED)
+            val subscription = launch { repository.getAllNodes().collect { updates.send(it) } }
+            suspend fun awaitDomains(expected: Set<DomainKind>): NodeWithPin = withTimeout(10_000) {
+                var item: NodeWithPin
+                do {
+                    item = updates.receive().first { it.node.id == 1L }
+                } while (DomainLensQueries.membership(item).domains != expected)
+                item
+            }
+            try {
+                assertTrue(DomainLensQueries.membership(awaitDomains(setOf(DomainKind.FINANCES, DomainKind.HEALTH))).isInferred)
+                repository.assignDomainToItem(1, DomainKind.EDUCATION, isPrimary = true)
+                val education = awaitDomains(setOf(DomainKind.EDUCATION))
+                assertTrue(DomainLensQueries.healthKnowledgeItems(listOf(education)).isEmpty())
+                repository.assignDomainToItem(1, DomainKind.FINANCES)
+                val assigned = awaitDomains(setOf(DomainKind.EDUCATION, DomainKind.FINANCES))
+                assertEquals(listOf(assigned), DomainLensQueries.financeKnowledgeItems(listOf(assigned)))
+                assertEquals(setOf(DomainKind.EDUCATION, DomainKind.FINANCES), repository.getLifeObject(1)?.domains?.map { it.domain }?.toSet())
+                for (rows in listOf(repository.getNodesByProjectWithPins(10).first(), repository.getNodesByAreaWithPins(20).first())) {
+                    assertEquals(setOf(DomainKind.EDUCATION, DomainKind.FINANCES), DomainLensQueries.membership(rows.single()).domains)
+                }
+                repository.removeDomainFromItem(1, DomainKind.EDUCATION)
+                awaitDomains(setOf(DomainKind.FINANCES))
+                repository.removeDomainFromItem(1, DomainKind.FINANCES)
+                assertTrue(DomainLensQueries.membership(awaitDomains(setOf(DomainKind.FINANCES, DomainKind.HEALTH))).isInferred)
+                assertEquals(original, repository.getNodeById(1))
+                assertTrue(db.itemDomainDao().getDomainsForItem(1).first().isEmpty())
+            } finally {
+                subscription.cancel()
+                updates.close()
+            }
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun everyPersistedTableSurvivesJsonBackupRoundTrip() = runBlocking {

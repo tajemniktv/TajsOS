@@ -184,6 +184,7 @@ These directions guide incremental work; they do not describe every current quer
   valid inherited effective Areas explicitly on surviving Tasks, preserving overrides/NO_AREA.
   Current pointer detachment does not yet implement that inheritance refinement. Explicit domain
   assignments take priority; heuristics suggest or infer only for unclassified items.
+
 - **Time:** daily/weekly/monthly recurrence follows calendar rules, retaining original anchors
   and appropriate timezone semantics. Clamp short months without anchor drift, shift nonexistent
   times by the gap duration, and choose one first overlap occurrence. Date-only, zoned calendar,
@@ -213,6 +214,34 @@ The accepted decision registry and outstanding implementation choices are in
 The [actual field-owner matrix](.codex/docs/FIELD-OWNERSHIP.md) and
 [refined implementation contracts](.codex/docs/IMPLEMENTATION-CONTRACTS.md) are review artifacts;
 they do not change current persistence authority.
+
+### Current domain read contract (D05)
+
+`NodeWithPin` loads `item_domains` through a Room relation on all, Project and Area projections.
+`DomainLensQueries.membership` resolves every explicit domain, including non-primary assignments.
+Any stored assignment suppresses heuristics; unknown domain keys remain stored and suppress inference,
+while recognized assignments on the same item remain usable. With no rows, Finance/Health retain
+maintenance-type, tag, title/content and note-type inference. Removing the final assignment restores
+this fallback; there is no persisted explicit opt-out from all inferred domains.
+
+Finance/Health actions, knowledge, deadlines and maintenance buckets use the same resolver, and
+screen counts derive from those filtered lists. Vaults Health Reference uses the same knowledge query;
+its legacy `health_reference`/`vault_medical` tags and insurance keyword are retained in shared
+Health fallback signals (unclassified insurance can infer both Finance and Health). Maintenance now accepts all shared signals, including
+tags and keywords, rather than only maintenance types. Inferred results carry a localized label.
+Notes uses these memberships for filters and labels, supports multiple memberships, and maps Education
+to Study. Finance and Relationships are also filterable. Personal/Work and unmatched Study keyword
+buckets remain local Notes groupings for otherwise unclassified notes; Notes health membership now
+uses the shared Health signals rather than its former broad `med` substring rule.
+
+The Education and Relationships screens remain specialist Study/Person views, not general lists of
+all domain-assigned objects. This change does not invent heuristics or generic lens UI for them.
+
+The assignment table was already the typed aggregate read source. Area `associatedDomains` metadata
+continues to be a legacy writer/mirror, not an additional membership read source and not child-domain
+inheritance. Its delete-and-rebuild synchronization can still replace table assignments when Area
+metadata is saved. Final metadata/table conflict ownership and migration remain under D10; no writer
+or stored data is migrated here. Domain inference is read-only.
 
 ## Architectural constraints
 

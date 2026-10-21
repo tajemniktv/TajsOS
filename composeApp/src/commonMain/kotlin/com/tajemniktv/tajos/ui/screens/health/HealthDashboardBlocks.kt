@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.tajemniktv.tajos.domain.lens.DomainLensQueries
 import com.tajemniktv.tajos.ui.MainViewModel
 import com.tajemniktv.tajos.ui.components.common.EmptyState
+import com.tajemniktv.tajos.ui.lens.domainItemTitle
 import com.tajemniktv.tajos.ui.screens.GroupedOpenLoopSection
 import com.tajemniktv.tajos.ui.theme.TajsOSTheme
 
@@ -93,21 +94,21 @@ internal fun HealthMainBlock(
         if (overdueHealth.isNotEmpty()) {
             GroupedOpenLoopSection(
                 title = "OVERDUE HEALTH MAINTENANCE",
-                items = overdueHealth.map { it.node.node.title },
+                items = overdueHealth.map { domainItemTitle(it.node) },
             )
         }
 
         if (healthActions.isNotEmpty()) {
             GroupedOpenLoopSection(
                 title = "HEALTH ACTIONS",
-                items = healthActions.take(8).map { it.node.title },
+                items = healthActions.take(8).map { domainItemTitle(it) },
             )
         }
 
         if (healthKnowledge.isNotEmpty()) {
             GroupedOpenLoopSection(
                 title = "HEALTH NOTES & RECORDS",
-                items = healthKnowledge.take(8).map { it.node.title },
+                items = healthKnowledge.take(8).map { domainItemTitle(it) },
             )
         }
 
@@ -124,7 +125,7 @@ internal fun HealthMainBlock(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            item.node.node.title,
+                            domainItemTitle(item.node),
                             style = MaterialTheme.typography.titleSmall,
                             color = TajsOSTheme.Text,
                         )

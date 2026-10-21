@@ -214,6 +214,7 @@ fun MaintenanceCard(
     onSetOverdue: (Long?) -> Unit,
     onResolve: () -> Unit,
     onArchive: () -> Unit,
+    title: String = item.node.node.title,
 ) {
     val urgencyColor =
         when (item.urgency) {
@@ -235,7 +236,7 @@ fun MaintenanceCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                item.node.node.title,
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 color = TajsOSTheme.Text,
                 fontWeight = FontWeight.Bold,

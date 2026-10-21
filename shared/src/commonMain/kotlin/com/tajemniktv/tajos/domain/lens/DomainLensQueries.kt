@@ -7,6 +7,8 @@ package com.tajemniktv.tajos.domain.lens
 import com.tajemniktv.tajos.data.NodeWithPin
 import com.tajemniktv.tajos.data.isKnowledgeItem
 import com.tajemniktv.tajos.data.isTaskItem
+import com.tajemniktv.tajos.data.toModel
+import com.tajemniktv.tajos.domain.DomainKind
 import com.tajemniktv.tajos.ui.MaintenanceSnapshot
 import com.tajemniktv.tajos.ui.MaintenanceStatusItem
 
@@ -82,6 +84,8 @@ private val healthTagMarkers =
         "medication",
         "wellbeing",
         "mental_health",
+        "health_reference",
+        "vault_medical",
     )
 
 /**
@@ -97,160 +101,82 @@ private val healthTitleKeywords =
         "prescription",
         "medication",
         "appointment",
+        "insurance", // Retains the existing Health Reference fallback.
     )
 
+/** A derived read result. Inference never writes assignments back to storage. */
+data class DomainMembership(
+    val domains: Set<DomainKind>,
+    val isExplicit: Boolean,
+) {
+    val isInferred: Boolean get() = !isExplicit && domains.isNotEmpty()
+}
+
 /**
- * Provides static heuristic queries to categorize active nodes into broader LifeOS domains.
+ * Shared domain membership for lenses, filters and their counts (D05).
  *
- * This singleton relies heavily on zero-configuration implicit matching—such as tags,
- * keywords within title and content, maintenance types, and specific note types—rather than explicit database
- * entity associations. This design significantly lowers the friction of capturing new items,
- * ensuring they surface in relevant domains (like Finances or Health) automatically.
- *
- * This object evaluates the system's shared nodes (tasks, notes, records) and determines
- * if they implicitly belong to a specific LifeOS domain (like Finance or Health) based on
- * explicit markers such as tags, titles, content keywords, maintenance types, or specific
- * note types (e.g., reflections vs references).
- *
- * This zero-configuration design intentionally bypasses strict associative models
- * (like `ItemDomainEntity`) so users are not forced to explicitly classify every
- * inbound task to make the lens surfaces function properly.
- *
- * Currently, heuristic matching queries are only implemented for the `FINANCES` and `HEALTH` domains.
- * `EDUCATION` and `RELATIONSHIPS` (defined in [com.tajemniktv.tajos.domain.DomainKind])
- * do not yet have dedicated queries in this object. Adding support for them would require
- * establishing similar heuristic marker sets (e.g., `educationTagMarkers`, `educationTitleKeywords`,
- * `relationshipsMaintenanceTypes`) and implementing their respective projection queries.
+ * Any persisted assignment suppresses inference, including assignments to other domains.
+ * All explicit domains count equally for membership; isPrimary is presentation metadata.
+ * Unknown stored keys are preserved and suppress inference rather than reclassifying an item.
+ * With no assignments, existing Finance/Health signals provide zero-configuration membership.
+ * Education/Relationships currently have explicit membership only. Area metadata is a legacy
+ * writer/mirror of item_domains, not a second read authority or an inheritance rule.
  */
 object DomainLensQueries {
-    /**
-     * Returns active maintenance items that belong to the finance domain.
-     * Filters the snapshot's active items for those where `maintenanceType` is within `financeMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of active items whose maintenance type implies financial responsibility.
-     */
+    fun membership(node: NodeWithPin): DomainMembership {
+        if (node.domainAssignments.isNotEmpty()) {
+            return DomainMembership(node.domainAssignments.mapNotNull { it.toModel()?.domain }.toSet(), isExplicit = true)
+        }
+        val inferred = buildSet {
+            if (financeMatcher.matches(node)) add(DomainKind.FINANCES)
+            if (healthMatcher.matches(node)) add(DomainKind.HEALTH)
+        }
+        return DomainMembership(inferred, isExplicit = false)
+    }
+
+    fun belongsTo(node: NodeWithPin, domain: DomainKind): Boolean = domain in membership(node).domains
+
     fun financeMaintenanceItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.active.filter { it.node.node.maintenanceType in financeMaintenanceTypes }
+        snapshot.active.filter { belongsTo(it.node, DomainKind.FINANCES) }
 
-    /**
-     * Returns recurring finance-related maintenance commitments.
-     * Filters the snapshot's recurring items for those where `maintenanceType` is within `financeMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of recurring items whose maintenance type implies financial responsibility.
-     */
     fun financeRecurringItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.recurring.filter { it.node.node.maintenanceType in financeMaintenanceTypes }
+        snapshot.recurring.filter { belongsTo(it.node, DomainKind.FINANCES) }
 
-    /**
-     * Returns overdue finance-related maintenance work.
-     * Filters the snapshot's overdue items for those where `maintenanceType` is within `financeMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of overdue items whose maintenance type implies financial responsibility.
-     */
     fun financeOverdueItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.overdue.filter { it.node.node.maintenanceType in financeMaintenanceTypes }
+        snapshot.overdue.filter { belongsTo(it.node, DomainKind.FINANCES) }
 
-    /**
-     * Returns active task-shaped work that reads as finance-related.
-     * Filters nodes to include only active tasks that match the `matchesFinanceSignal` heuristics.
-     * The results are sorted by approaching deadline (nodes without deadlines are placed at the end).
-     *
-     * @param nodes A flat list of nodes wrapped with their today-pin context.
-     * @return A list of active task nodes matching finance heuristics, sorted by approaching deadline.
-     */
-    fun financeActionItems(nodes: List<NodeWithPin>): List<NodeWithPin> =
-        nodes
-            .filter { it.node.isTaskItem() && it.node.status == "active" }
-            .filter(::matchesFinanceSignal)
-            .sortedBy { it.node.dueAt ?: Long.MAX_VALUE }
+    /** Active task-shaped work, ordered by deadline with undated tasks last. */
+    fun financeActionItems(nodes: List<NodeWithPin>): List<NodeWithPin> = actionItems(nodes, DomainKind.FINANCES)
 
-    /**
-     * Returns durable finance notes and records worth surfacing in the finance lens.
-     * Filters nodes to include only active knowledge items that match the `matchesFinanceSignal` heuristics.
-     * The results are sorted by their most recent update time.
-     *
-     * @param nodes A flat list of nodes wrapped with their today-pin context.
-     * @return A list of active knowledge nodes matching finance heuristics, sorted by most recently updated.
-     */
-    fun financeKnowledgeItems(nodes: List<NodeWithPin>): List<NodeWithPin> =
-        nodes
-            .filter { it.node.isKnowledgeItem() && it.node.status == "active" }
-            .filter(::matchesFinanceSignal)
-            .sortedByDescending { it.node.updatedAt }
+    /** Active knowledge, most recently updated first. */
+    fun financeKnowledgeItems(nodes: List<NodeWithPin>): List<NodeWithPin> = knowledgeItems(nodes, DomainKind.FINANCES)
 
-    /**
-     * Returns finance-related items with explicit dates, regardless of whether they are tasks or notes.
-     * Filters active nodes to include only those with explicit due dates matching the `matchesFinanceSignal` heuristics.
-     * The results are sorted by approaching deadline.
-     *
-     * @param nodes A flat list of nodes wrapped with their today-pin context.
-     * @return A list of active, scheduled nodes matching finance heuristics, sorted by approaching deadline.
-     */
     fun financeDeadlineItems(nodes: List<NodeWithPin>): List<NodeWithPin> =
         nodes
-            .filter { it.node.status == "active" && it.node.dueAt != null }
-            .filter(::matchesFinanceSignal)
+            .filter { it.node.status == "active" && it.node.dueAt != null && belongsTo(it, DomainKind.FINANCES) }
             .sortedBy { it.node.dueAt ?: Long.MAX_VALUE }
 
-    /**
-     * Returns active maintenance items that belong to the health domain.
-     * Filters the snapshot's active items for those where `maintenanceType` is within `healthMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of active items whose maintenance type implies health-related responsibility.
-     */
     fun healthMaintenanceItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.active.filter { it.node.node.maintenanceType in healthMaintenanceTypes }
+        snapshot.active.filter { belongsTo(it.node, DomainKind.HEALTH) }
 
-    /**
-     * Returns recurring health-related maintenance commitments.
-     * Filters the snapshot's recurring items for those where `maintenanceType` is within `healthMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of recurring items whose maintenance type implies health-related responsibility.
-     */
     fun healthRecurringItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.recurring.filter { it.node.node.maintenanceType in healthMaintenanceTypes }
+        snapshot.recurring.filter { belongsTo(it.node, DomainKind.HEALTH) }
 
-    /**
-     * Returns overdue health-related maintenance work.
-     * Filters the snapshot's overdue items for those where `maintenanceType` is within `healthMaintenanceTypes`.
-     *
-     * @param snapshot The snapshot containing current maintenance items separated by their schedule state.
-     * @return A list of overdue items whose maintenance type implies health-related responsibility.
-     */
     fun healthOverdueItems(snapshot: MaintenanceSnapshot): List<MaintenanceStatusItem> =
-        snapshot.overdue.filter { it.node.node.maintenanceType in healthMaintenanceTypes }
+        snapshot.overdue.filter { belongsTo(it.node, DomainKind.HEALTH) }
 
-    /**
-     * Returns active task-shaped work that reads as health-related.
-     * Filters nodes to include only active tasks that match the `matchesHealthSignal` heuristics.
-     * The results are sorted by approaching deadline (nodes without deadlines are placed at the end).
-     *
-     * @param nodes A flat list of nodes wrapped with their today-pin context.
-     * @return A list of active task nodes matching health heuristics, sorted by approaching deadline.
-     */
-    fun healthActionItems(nodes: List<NodeWithPin>): List<NodeWithPin> =
+    fun healthActionItems(nodes: List<NodeWithPin>): List<NodeWithPin> = actionItems(nodes, DomainKind.HEALTH)
+
+    fun healthKnowledgeItems(nodes: List<NodeWithPin>): List<NodeWithPin> = knowledgeItems(nodes, DomainKind.HEALTH)
+
+    private fun actionItems(nodes: List<NodeWithPin>, domain: DomainKind): List<NodeWithPin> =
         nodes
-            .filter { it.node.isTaskItem() && it.node.status == "active" }
-            .filter(::matchesHealthSignal)
+            .filter { it.node.isTaskItem() && it.node.status == "active" && belongsTo(it, domain) }
             .sortedBy { it.node.dueAt ?: Long.MAX_VALUE }
 
-    /**
-     * Returns active health notes and records worth surfacing in the health lens.
-     * Filters nodes to include only active knowledge items that match the `matchesHealthSignal` heuristics.
-     * The results are sorted by their most recent update time.
-     *
-     * @param nodes A flat list of nodes wrapped with their today-pin context.
-     * @return A list of active knowledge nodes matching health heuristics, sorted by most recently updated.
-     */
-    fun healthKnowledgeItems(nodes: List<NodeWithPin>): List<NodeWithPin> =
+    private fun knowledgeItems(nodes: List<NodeWithPin>, domain: DomainKind): List<NodeWithPin> =
         nodes
-            .filter { it.node.isKnowledgeItem() && it.node.status == "active" }
-            .filter(::matchesHealthSignal)
+            .filter { it.node.isKnowledgeItem() && it.node.status == "active" && belongsTo(it, domain) }
             .sortedByDescending { it.node.updatedAt }
 
     /**
@@ -266,7 +192,7 @@ object DomainLensQueries {
         val maintenanceTypes: Set<String>,
         val tagMarkers: Set<String>,
         val titleKeywords: List<String>,
-        val validNoteTypes: Set<String> = emptySet()
+        val validNoteTypes: Set<String> = emptySet(),
     ) {
         /**
          * Evaluates whether the given [node] matches this domain's configuration based on
@@ -296,7 +222,7 @@ object DomainLensQueries {
     private val financeMatcher = DomainMatcher(
         maintenanceTypes = financeMaintenanceTypes,
         tagMarkers = financeTagMarkers,
-        titleKeywords = financeTitleKeywords
+        titleKeywords = financeTitleKeywords,
     )
 
     private val healthNoteTypes = setOf("reflection", "journal")
@@ -308,34 +234,6 @@ object DomainLensQueries {
         maintenanceTypes = healthMaintenanceTypes,
         tagMarkers = healthTagMarkers,
         titleKeywords = healthTitleKeywords,
-        validNoteTypes = healthNoteTypes
+        validNoteTypes = healthNoteTypes,
     )
-
-    /**
-     * Determines whether a node implicitly belongs to the finance domain based on tags,
-     * keywords in title/content, maintenance type, or note type (e.g., reference notes).
-     *
-     * Classification uses hardcoded marker constants ([financeTagMarkers],
-     * [financeTitleKeywords], and [financeMaintenanceTypes]).
-     *
-     * Note: This intentionally bypasses explicit `ItemDomainEntity` database associations
-     * to provide a zero-configuration experience, ensuring finance items are surfaced even
-     * if the user forgets to manually assign the finance domain. This heuristic-based logic
-     * relies on implicit keyword matching to decouple domain categorization from explicit user action.
-     */
-    private fun matchesFinanceSignal(node: NodeWithPin): Boolean = financeMatcher.matches(node)
-
-    /**
-     * Determines whether a node implicitly belongs to the health domain based on tags,
-     * keywords in title/content, maintenance type, or note type (e.g., reflections).
-     *
-     * Classification relies on checking against hardcoded marker constants ([healthTagMarkers],
-     * [healthTitleKeywords], [healthMaintenanceTypes]) and specific note types (e.g., "reflection").
-     *
-     * Note: This intentionally bypasses explicit `ItemDomainEntity` database associations
-     * to provide a zero-configuration experience, ensuring health items are surfaced even
-     * if the user forgets to manually assign the health domain. This heuristic-based logic
-     * relies on implicit keyword matching to decouple domain categorization from explicit user action.
-     */
-    private fun matchesHealthSignal(node: NodeWithPin): Boolean = healthMatcher.matches(node)
 }

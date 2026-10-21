@@ -119,10 +119,8 @@ data class RecordFacetEntity(
  *
  * Domains remain read-model classifications over shared objects rather than hard containers.
  *
- * Note: These explicit mappings are currently stored but intentionally bypassed by primary UI lenses
- * (e.g., DomainLensQueries), which prefer implicit terminology matching (tags, titles, content,
- * maintenance type, and note type) over these explicit DB associations. This provides resilience
- * against users forgetting to assign domains.
+ * These assignments take precedence over inferred membership in domain read models.
+ * An item can belong to several domains; isPrimary does not exclude other memberships.
  */
 @Entity(
     tableName = "item_domains",
@@ -134,8 +132,7 @@ data class RecordFacetEntity(
 )
 /**
  * Represents the cross-cutting assignment of a shared item to a first-class LifeOS domain.
- * NOTE: Current design prefers implicit categorization via `DomainLensQueries`,
- * but explicit database associations are preserved here for overrides and future expansion.
+ * DomainLensQueries uses heuristics only when an item has no explicit assignments.
  */
 @Serializable
 data class ItemDomainEntity(
