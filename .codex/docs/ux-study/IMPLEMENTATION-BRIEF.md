@@ -1,5 +1,8 @@
 # Implementation brief: dependable overview and low-friction actions
 
+**Native follow-through:** The owner subsequently selected Life Atlas with contextual previews and authorized direct changes in the experimental app. See [native implementation and validation](NATIVE-IMPLEMENTATION.md). The original exploration and recommendations below are historical.
+
+
 This is the bounded production follow-through for the [UX study](README.md). It is a proposed sequence, not an implementation status. The study itself changes no production source, public API, Room schema, mode preference or shipped design token.
 
 ## 1. Capture acknowledgement and draft ownership — F36, related F13

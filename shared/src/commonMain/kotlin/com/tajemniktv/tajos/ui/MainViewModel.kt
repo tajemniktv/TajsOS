@@ -471,14 +471,14 @@ class MainViewModel(
      */
     val isDarkTheme: StateFlow<Boolean> =
         preferencesRepository.isDarkThemeEnabled
-            .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /**
      * Selected accent color hex string (e.g., "#D3BFFF").
      */
     val accentColorHex: StateFlow<String> =
         preferencesRepository.accentColorHex
-            .stateIn(viewModelScope, SharingStarted.Eagerly, "#D3BFFF")
+            .stateIn(viewModelScope, SharingStarted.Eagerly, "#236B5D")
 
     /**
      * Whether glassmorphism effects are enabled.

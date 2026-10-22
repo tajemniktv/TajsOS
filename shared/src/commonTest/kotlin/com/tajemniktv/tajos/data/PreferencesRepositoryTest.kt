@@ -215,9 +215,9 @@ class PreferencesRepositoryTest {
         val repository = PreferencesRepository(dataStore)
 
         repository.isDarkThemeEnabled.test {
-            assertEquals(true, awaitItem())
-            repository.updateDarkThemeEnabled(false)
             assertEquals(false, awaitItem())
+            repository.updateDarkThemeEnabled(true)
+            assertEquals(true, awaitItem())
         }
     }
 
@@ -227,7 +227,7 @@ class PreferencesRepositoryTest {
         val repository = PreferencesRepository(dataStore)
 
         repository.accentColorHex.test {
-            assertEquals("#D3BFFF", awaitItem())
+            assertEquals("#236B5D", awaitItem())
             repository.updateAccentColor("#FF0000")
             assertEquals("#FF0000", awaitItem())
         }
@@ -237,7 +237,7 @@ class PreferencesRepositoryTest {
     fun accentColorHex_mapsFormerDefaultButPreservesCustomAccent() = runTest {
         val repository = PreferencesRepository(FakeDataStore())
         repository.accentColorHex.test {
-            assertEquals("#D3BFFF", awaitItem())
+            assertEquals("#236B5D", awaitItem())
             repository.updateAccentColor("#ba9eff")
             assertEquals("#D3BFFF", awaitItem())
             repository.updateAccentColor("#FF0000")

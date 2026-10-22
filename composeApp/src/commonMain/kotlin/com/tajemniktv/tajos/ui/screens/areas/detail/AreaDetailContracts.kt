@@ -55,6 +55,7 @@ data class AreaDetailPlan(
  */
 data class AreaDetailContext(
     val viewModel: MainViewModel,
+    val onNavigate: (String) -> Unit = {},
     val area: NodeEntity,
     val areaName: String,
     val statement: String,

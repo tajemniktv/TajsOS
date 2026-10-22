@@ -37,6 +37,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TextButton
+import tajsos.composeapp.generated.resources.atlas_modules
+import tajsos.composeapp.generated.resources.atlas_back_overview
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -100,9 +106,17 @@ fun DashboardRoute(
     onNewEntry: () -> Unit,
     currentDestination: NavDestination? = null,
 ) {
-    BoxWithConstraints {
+    var showModules by rememberSaveable { mutableStateOf(false) }
+    if (!showModules) {
+        AtlasDashboardRoute(viewModel, onNavigate, onEditNode, onNewEntry, onOpenModules = { showModules = true })
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        TextButton(onClick = { showModules = false }, modifier = Modifier.align(Alignment.End)) {
+            Text(stringResource(Res.string.atlas_back_overview))
+        }
+        BoxWithConstraints(Modifier.weight(1f)) {
         val surface = if (maxWidth > 800.dp) DashboardSurface.DESKTOP else DashboardSurface.MOBILE
-
         DashboardScreen(
             surface = surface,
             viewModel = viewModel,
@@ -112,6 +126,7 @@ fun DashboardRoute(
             onNewEntry = onNewEntry,
             currentDestination = currentDestination,
         )
+        }
     }
 }
 

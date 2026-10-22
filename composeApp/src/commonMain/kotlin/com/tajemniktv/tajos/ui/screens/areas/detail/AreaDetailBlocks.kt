@@ -31,6 +31,10 @@ import tajsos.composeapp.generated.resources.type_note
 import tajsos.composeapp.generated.resources.type_record
 
 import com.tajemniktv.tajos.ui.components.common.mouseClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.tajemniktv.tajos.ui.components.atlas.*
+import tajsos.composeapp.generated.resources.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,73 +102,29 @@ object AreaDetailBlocks {
 
 @Composable
 private fun renderAreaHeader(context: AreaDetailContext) {
-    DetailHeader(
+    AtlasHomeHeader(
         title = context.areaName,
-        subtitle = stringResource(Res.string.area_detail_subtitle),
+        subtitle = stringResource(Res.string.atlas_area_home),
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun renderAreaHero(context: AreaDetailContext) {
-    Surface(
-        color = TajsOSTheme.SurfaceHighest,
-        shape = RoundedCornerShape(TajsOSTheme.RadiusMd),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                stringResource(Res.string.area_detail_mission_control),
-                style = MaterialTheme.typography.labelSmall,
-                color = TajsOSTheme.Primary,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                context.statement,
-                style = MaterialTheme.typography.bodyLarge,
-                color = TajsOSTheme.Text,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {
-                }, label = {
-                    Text("${stringResource(Res.string.area_detail_health)}: ${context.health}")
-                }, leadingIcon = { Icon(Icons.Default.BarChart, null, tint = context.healthColor) })
-                AssistChip(onClick = {
-                }, label = {
-                    Text(
-                        "${stringResource(Res.string.area_detail_cadence)}: ${context.cadence}",
-                    )
-                }, leadingIcon = { Icon(Icons.Default.Schedule, null) })
-                AssistChip(
-                    onClick = {},
-                    label = { Text("Load: ${context.load}%") },
-                    leadingIcon = { Icon(Icons.Default.Speed, null) },
-                )
-            }
-            LinearProgressIndicator(
-                progress = { context.load / 100f },
-                modifier = Modifier.fillMaxWidth().height(7.dp),
-                color =
-                    if (context.load >= 70) {
-                        TajsOSTheme.Error
-                    } else {
-                        TajsOSTheme.Primary
-                    },
-                trackColor = TajsOSTheme.SurfaceLow,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { context.onTab(AreaTab.Work) }) { Text(stringResource(Res.string.area_detail_tab_work)) }
-                FilledTonalButton(onClick = { context.onTab(AreaTab.Notes) }) { Text(stringResource(Res.string.area_detail_tab_notes)) }
-                FilledTonalButton(onClick = { context.onTab(AreaTab.Projects) }) { Text(stringResource(Res.string.area_detail_tab_projects)) }
-            }
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (context.area.content.isNotBlank()) Text(context.area.content, style = MaterialTheme.typography.bodyLarge, color = TajsOSTheme.Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtlasCreateButton(context.viewModel, "project", areaId = context.area.id, onNavigate = context.onNavigate)
+            AtlasCreateButton(context.viewModel, "note", areaId = context.area.id, onNavigate = context.onNavigate)
+            AtlasCreateButton(context.viewModel, "task", areaId = context.area.id, onNavigate = context.onNavigate)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun renderAreaTabs(context: AreaDetailContext) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AreaTab.entries.forEach { t ->
             FilterChip(
                 selected = context.tab == t,
@@ -188,38 +148,16 @@ private fun renderAreaContent(context: AreaDetailContext) {
         ) {
             when (context.tab) {
                 AreaTab.Overview -> {
-                    SectionHeader(
-                        Res.string.area_detail_open_responsibilities,
-                        Icons.Default.PlayArrow,
-                    )
-                    if (context.openResponsibilities.isEmpty()) {
-                        EmptyLabel(Res.string.project_detail_empty_work)
-                    } else {
-                        context.openResponsibilities.take(8).forEach {
-                            LinkedNodeItem(
-                                title = it.title,
-                                subtitle =
-                                    it.nextSmallestStep
-                                        ?: stringResource(Res.string.area_detail_tab_work),
-                                icon = Icons.Default.CheckCircle,
-                                onClick = { context.onEditNode(it.id) },
-                            )
-                        }
+                    AtlasSection(stringResource(Res.string.atlas_projects), stringResource(Res.string.atlas_view_all), { context.onTab(AreaTab.Projects) }) {
+                        if (context.activeProjects.isEmpty()) Text(stringResource(Res.string.atlas_no_projects), color = TajsOSTheme.Muted)
+                        context.activeProjects.forEach { item -> AtlasItemRow(item, item.projectWhy ?: item.content.lineSequence().firstOrNull().orEmpty(), { context.onNavigateToProject(item.id) }) }
                     }
-                    SectionHeader(Res.string.area_detail_pressure, Icons.Default.EventBusy)
-                    if (context.pressure.isEmpty()) {
-                        EmptyLabel(Res.string.project_detail_empty_work)
-                    } else {
-                        context.pressure.take(6).forEach {
-                            LinkedNodeItem(
-                                title = it.title,
-                                subtitle =
-                                    it.nextSmallestStep
-                                        ?: stringResource(Res.string.area_detail_review_signals),
-                                icon = Icons.Default.EventBusy,
-                                onClick = { context.onEditNode(it.id) },
-                            )
-                        }
+                    AtlasSection(stringResource(Res.string.atlas_tasks), stringResource(Res.string.atlas_all_work), { context.onTab(AreaTab.Work) }) {
+                        if (context.openResponsibilities.isEmpty()) Text(stringResource(Res.string.project_detail_empty_work), color = TajsOSTheme.Muted)
+                        context.openResponsibilities.take(5).forEach { item -> AtlasItemRow(item, item.nextSmallestStep.orEmpty(), { context.onEditNode(item.id) }) }
+                    }
+                    AtlasSection(stringResource(Res.string.atlas_knowledge), stringResource(Res.string.atlas_all_notes), { context.onTab(AreaTab.Notes) }) {
+                        (context.notes + context.records).sortedByDescending { it.updatedAt }.take(5).forEach { item -> AtlasItemRow(item, stringResource(Res.string.atlas_updated, atlasDate(item.updatedAt)), { context.onEditNode(item.id) }) }
                     }
                 }
 
@@ -364,6 +302,7 @@ private fun renderAreaContent(context: AreaDetailContext) {
 
 @Composable
 private fun renderAreaSidebar(context: AreaDetailContext) {
+    AtlasDisclosure(stringResource(Res.string.atlas_connections), context.area.id) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -446,6 +385,7 @@ private fun renderAreaSidebar(context: AreaDetailContext) {
             }
         }
     }
+}
 }
 
 @Composable

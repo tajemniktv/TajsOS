@@ -58,6 +58,7 @@ import tajsos.composeapp.generated.resources.nav_system
 import tajsos.composeapp.generated.resources.nav_systems
 import tajsos.composeapp.generated.resources.profile_title
 import tajsos.composeapp.generated.resources.screen_archive
+import tajsos.composeapp.generated.resources.atlas_area_collection
 import tajsos.composeapp.generated.resources.screen_area
 import tajsos.composeapp.generated.resources.screen_briefing
 import tajsos.composeapp.generated.resources.screen_cal
@@ -254,7 +255,7 @@ sealed class Screen(
         Screen("projects", Res.string.screen_proj, Icons.AutoMirrored.Filled.List)
 
     /** Unified list of all system areas. */
-    data object Areas : Screen("areas", Res.string.screen_area, Icons.Default.LocationOn)
+    data object Areas : Screen("areas", Res.string.atlas_area_collection, Icons.Default.LocationOn)
 
     /**
      * Focused view of a specific project and its components.
@@ -717,7 +718,7 @@ sealed class Screen(
          */
         val groupedItems: List<Pair<StringResource, List<Screen>>> by lazy {
             listOf(
-                Res.string.nav_core to listOf(Briefing, Dashboard, Inbox, Search),
+                Res.string.nav_core to listOf(Dashboard, Areas, Projects, Notes, Inbox, Search, Briefing),
                 Res.string.nav_execution to
                     listOf(
                         Today,
@@ -729,13 +730,11 @@ sealed class Screen(
                     ),
                 Res.string.nav_systems to
                     listOf(
-                        Projects,
-                        Areas,
                         Protocols,
                         TimeArchitecture,
                         Places,
                     ),
-                Res.string.nav_brain to listOf(Notes, Vaults, Rules),
+                Res.string.nav_brain to listOf(Vaults, Rules),
                 Res.string.nav_status to listOf(Track, Insights, Capacity, Identity, Graph, Review),
                 Res.string.nav_system to
                     listOf(

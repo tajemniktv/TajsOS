@@ -10,6 +10,7 @@ import tajsos.composeapp.generated.resources.notes_workspace_duplicate_title
 import tajsos.composeapp.generated.resources.notes_workspace_empty
 import tajsos.composeapp.generated.resources.notes_workspace_empty_hint
 
+import com.tajemniktv.tajos.ui.components.atlas.ItemPreviewPane
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,6 +88,7 @@ fun NotesRoute(
     var sortOrder by rememberSaveable { mutableStateOf(NotesSortOrder.UPDATED) }
     var focusMode by rememberSaveable { mutableStateOf(false) }
     var contextVisible by rememberSaveable { mutableStateOf(true) }
+    var showNotePreview by rememberSaveable { mutableStateOf(true) }
     var selectedNoteId by rememberSaveable { mutableLongStateOf(-1L) }
     var mobileInDetail by rememberSaveable { mutableStateOf(false) }
     var focusTitleSignal by rememberSaveable { mutableIntStateOf(0) }
@@ -181,6 +183,7 @@ fun NotesRoute(
 
             fun selectNote(noteId: Long) {
                 selectedNoteId = noteId
+                showNotePreview = true
                 if (isNarrow) {
                     mobileInDetail = true
                 }
@@ -195,11 +198,23 @@ fun NotesRoute(
                             inboxState = false,
                         )
                     selectedNoteId = newId
+                    onNavigate(Screen.NoteDetail.route.replace("{${Screen.PARAM_NOTE_ID}}", newId.toString()))
                     focusTitleSignal += 1
                     if (isNarrow) {
                         mobileInDetail = true
                     }
                 }
+            }
+
+            val readPane: @Composable (Modifier) -> Unit = { paneModifier ->
+                val item = selectedNote
+                if (item != null && showNotePreview) ItemPreviewPane(
+                    node = item.source.copy(title = item.title, content = item.content),
+                    area = nodesById[item.source.areaId], project = nodesById[item.source.projectId],
+                    onClose = { showNotePreview = false; mobileInDetail = false },
+                    onEdit = { onNavigate(Screen.NoteDetail.route.replace("{${Screen.PARAM_NOTE_ID}}", item.id.toString())) },
+                    onNavigate = onNavigate, modifier = paneModifier,
+                ) else EmptyState(message = stringResource(Res.string.notes_workspace_empty_hint), modifier = paneModifier)
             }
 
             if (isNarrow) {
@@ -231,44 +246,7 @@ fun NotesRoute(
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back))
                             }
                         }
-                        NotesEditorPane(
-                            note = selectedNote,
-                            focusMode = focusMode,
-                            contextPanelVisible = true,
-                            contextToggleEnabled = false,
-                            focusTitleSignal = focusTitleSignal,
-                            draft = selectedDraft,
-                            onRetrySave = { viewModel.noteEdits.retry(selectedNoteId) },
-                            onTitleChange = { viewModel.noteEdits.updateTitle(selectedNote.id, it) },
-                            onContentChange = {
-                                viewModel.noteEdits.updateContent(selectedNote.id, it)
-                            },
-                            onToggleFavorite = { viewModel.togglePermanentPin(selectedNote.source) },
-                            onArchive = {
-                                viewModel.archiveNode(selectedNote.source)
-                                mobileInDetail = false
-                            },
-                            onToggleFocusMode = { focusMode = !focusMode },
-                            onToggleContextPanel = {},
-                            onDuplicate = {
-                                scope.launch {
-                                    val newId =
-                                        viewModel.addNodeForResult(
-                                            title = copiedTitle,
-                                            content = selectedNote.content,
-                                            type = "note",
-                                            inboxState = false,
-                                        )
-                                    selectedNoteId = newId
-                                    focusTitleSignal += 1
-                                }
-                            },
-                            onDelete = {
-                                viewModel.deleteNodePermanently(selectedNote.source)
-                                mobileInDetail = false
-                            },
-                            modifier = Modifier.fillMaxWidth().height(600.dp),
-                        )
+                        readPane(Modifier.fillMaxWidth().height(600.dp))
                         NotesContextPanel(
                             selectedNote = selectedNote,
                             relatedNodes = relatedNodes,
@@ -363,56 +341,7 @@ fun NotesRoute(
                                 modifier = Modifier.weight(1f),
                             )
                         } else {
-                            NotesEditorPane(
-                                note = selectedNote,
-                                focusMode = false,
-                                contextPanelVisible = contextVisible,
-                                focusTitleSignal = focusTitleSignal,
-                                draft = selectedDraft,
-                                onRetrySave = { viewModel.noteEdits.retry(selectedNoteId) },
-                                onTitleChange = { title ->
-                                    selectedNote?.let {
-                                        viewModel.noteEdits.updateTitle(it.id, title)
-                                    }
-                                },
-                                onContentChange = { content ->
-                                    selectedNote?.let {
-                                        viewModel.noteEdits.updateContent(it.id, content)
-                                    }
-                                },
-                                onToggleFavorite = {
-                                    selectedNote?.let {
-                                        viewModel.togglePermanentPin(
-                                            it.source,
-                                        )
-                                    }
-                                },
-                                onArchive = { selectedNote?.let { viewModel.archiveNode(it.source) } },
-                                onToggleFocusMode = { focusMode = true },
-                                onToggleContextPanel = { contextVisible = !contextVisible },
-                                onDuplicate = {
-                                    selectedNote?.let { item ->
-                                        scope.launch {
-                                            val newId =
-                                                viewModel.addNodeForResult(
-                                                    title = copiedTitle,
-                                                    content = item.content,
-                                                    type = "note",
-                                                    inboxState = false,
-                                                )
-                                            selectedNoteId = newId
-                                            focusTitleSignal += 1
-                                        }
-                                    }
-                                },
-                                onDelete = {
-                                    selectedNote?.let { item ->
-                                        viewModel.deleteNodePermanently(item.source)
-                                        selectedNoteId = -1L
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
+                            readPane(Modifier.weight(1f))
                         }
                         if (contextVisible) {
                             NotesContextPanel(

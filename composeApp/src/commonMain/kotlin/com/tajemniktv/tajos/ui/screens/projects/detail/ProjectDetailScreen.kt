@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import com.tajemniktv.tajos.ui.components.atlas.atlasBreadcrumbs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -242,6 +243,7 @@ fun ProjectDetailRoute(
     val context =
         ProjectDetailContext(
             viewModel = viewModel,
+            onNavigate = onNavigate,
             project = project,
             areaName = areaName,
             healthLabel = healthLabel,
@@ -346,7 +348,7 @@ fun ProjectDetailScreen(
         onNavigate = onNavigate,
         screenHeader =
             ScreenHeaderModel(
-                breadcrumbs = screenBreadcrumbs(Screen.ProjectDetail),
+                breadcrumbs = atlasBreadcrumbs(context.nodesById[project.areaId]?.node, project, onNavigate),
                 title = project.title,
                 subtitle = stringResource(Res.string.screen_project),
                 actions = actions,

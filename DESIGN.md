@@ -4,42 +4,42 @@ name: "TajsOS"
 description: "A local-first calm life operating system for tasks, notes, protocols, domains, planning, knowledge, and review."
 
 colors:
-  background: "#101114"
-  on-background: "#E6E0E9"
+  background: "#F2F5F3"
+  on-background: "#203B36"
 
-  surface: "#15171C"
-  surface-dim: "#141218"
-  surface-bright: "#3B383F"
-  surface-container-lowest: "#0F0D13"
-  surface-container-low: "#1D1B21"
-  surface-container: "#211F25"
-  surface-container-high: "#2B292F"
-  surface-container-highest: "#36343A"
-  surface-variant: "#36343A"
+  surface: "#FFFFFF"
+  surface-dim: "#FFFFFF"
+  surface-bright: "#EDF3EF"
+  surface-container-lowest: "#F2F5F3"
+  surface-container-low: "#FFFFFF"
+  surface-container: "#FFFFFF"
+  surface-container-high: "#EDF3EF"
+  surface-container-highest: "#E4EDE7"
+  surface-variant: "#EDF3EF"
 
-  on-surface: "#E6E0E9"
-  on-surface-variant: "#CBC4D3"
-  on-surface-muted: "#948E9C"
+  on-surface: "#203B36"
+  on-surface-variant: "#5E7069"
+  on-surface-muted: "#5E7069"
 
   inverse-surface: "#E6E0E9"
   inverse-on-surface: "#322F36"
 
-  outline: "#948E9C"
-  outline-variant: "#494551"
+  outline: "#D9E2DC"
+  outline-variant: "#D9E2DC"
 
-  primary: "#D3BFFF"
-  on-primary: "#391B77"
-  primary-container: "#BA9EFF"
-  on-primary-container: "#4B2F89"
+  primary: "#236B5D"
+  on-primary: "#F2F5F3"
+  primary-container: "#E4EDE7"
+  on-primary-container: "#203B36"
   primary-fixed: "#E9DDFF"
   primary-fixed-dim: "#D0BCFF"
   on-primary-fixed: "#23005C"
   on-primary-fixed-variant: "#50358F"
   inverse-primary: "#684EA8"
-  surface-tint: "#D0BCFF"
+  surface-tint: "#236B5D"
 
-  secondary: "#C4C6CE"
-  on-secondary: "#2D3037"
+  secondary: "#236B5D"
+  on-secondary: "#F2F5F3"
   secondary-container: "#464950"
   on-secondary-container: "#B6B8C0"
   secondary-fixed: "#E1E2EA"
@@ -68,28 +68,28 @@ colors:
 
 typography:
   headline-display:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 40px
     fontWeight: 700
     lineHeight: 1.12
     letterSpacing: -0.035em
 
   headline-xl:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 32px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: -0.025em
 
   headline-lg:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 24px
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: -0.025em
 
   title-md:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 18px
     fontWeight: 600
     lineHeight: 1.3
@@ -114,13 +114,13 @@ typography:
     lineHeight: 1.55
 
   label-lg:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 16px
     fontWeight: 600
     lineHeight: 1.1
 
   label-md:
-    fontFamily: "Space Grotesk"
+    fontFamily: "Outfit"
     fontSize: 14px
     fontWeight: 600
     lineHeight: 1.2
@@ -783,3 +783,27 @@ Marketing pages may be more expressive than product screens, but should still us
 - Don't hide required actions behind hover-only UI.
 - Don't allow dead clicks in collapsed navigation.
 - Don't invent new names for existing objects because the screen needed "more vibe."
+
+
+## Life Atlas native presentation
+
+Life Atlas is the default Dashboard presentation. Use a continuous Area list, quiet separators,
+dated commitments and recent knowledge. Space → Area → Project is a navigation path over
+existing memberships. Projects open as homes with tasks, notes, records, files and activity.
+Do not represent unknown information as a life score or make a data label look clickable when
+it has no action. Existing Dashboard modules and specialist routes remain reachable.
+
+Notes and Records initially open in a preview. At wide desktop sizes it reserves a side pane;
+at narrower sizes it occupies the content pane. The preview has an explicit full-editor/details
+action, close control, Escape and back behavior. Full note editing gives content priority;
+organization, attachments and other metadata remain available under Details & connections.
+
+The default palette is mineral light with evergreen accents. The dark palette uses canvas
+`#182521`, surface `#20312A`, text `#E7F0EA`, muted `#A5BAB0`, and evergreen `#90CFBD`.
+Saved appearance preferences remain in force. Outfit is the primary family for headings and
+body text. Define sizes explicitly: headline 32/26/22sp, title 20/16/14sp, body 16/14/12sp,
+label 14/12/11sp. Containers must grow or wrap at enlarged text sizes.
+
+The supporting legacy token catalog above includes optional expressive colors; current native
+runtime mappings live in `ui/theme/Color.kt` and `Theme.kt`. New Atlas surfaces use those shared
+semantic tokens, not view-local colors.

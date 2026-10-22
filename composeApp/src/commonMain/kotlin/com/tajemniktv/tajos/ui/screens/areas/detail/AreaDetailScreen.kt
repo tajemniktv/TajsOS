@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import com.tajemniktv.tajos.ui.components.atlas.atlasBreadcrumbs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -107,7 +108,7 @@ fun AreaDetailRoute(
     /**
      * Extracted mapping to reduce redundant allocations per node type.
      */
-    val nodesList = remember(items) { items.map { it.node } }
+    val nodesList = remember(items) { items.map { it.node }.filter { it.deletedAt == null } }
     val tasks =
         remember(nodesList) { nodesList.filter { it.isTaskItem() && it.taskStateOrNull() != TaskState.ARCHIVED } }
     val notes = remember(nodesList) { nodesList.filter { it.isNoteItem() } }
@@ -116,7 +117,7 @@ fun AreaDetailRoute(
         remember(projects) {
             projects.filter {
                 val state = it.projectStateOrNull()
-                state == ProjectState.ACTIVE || state == ProjectState.ON_HOLD
+                state != ProjectState.ARCHIVED && it.deletedAt == null
             }
         }
     val openResponsibilities =
@@ -167,6 +168,7 @@ fun AreaDetailRoute(
     val context =
         AreaDetailContext(
             viewModel = viewModel,
+            onNavigate = onNavigate,
             area = area,
             areaName = area.title,
             statement = statement,
@@ -249,9 +251,9 @@ fun AreaDetailScreen(
         onNavigate = onNavigate,
         screenHeader =
             ScreenHeaderModel(
-                breadcrumbs = screenBreadcrumbs(Screen.AreaDetail),
+                breadcrumbs = atlasBreadcrumbs(area, null, onNavigate),
                 title = area.title,
-                subtitle = healthLabel,
+                subtitle = null,
                 actions = actions,
             ),
         backgroundColor = TajsOSTheme.Background,

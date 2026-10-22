@@ -42,7 +42,7 @@ object DetailNavigationContract {
             }
 
             ItemKind.NOTE -> {
-                "${Screen.Notes.route}?noteId=$fallbackNodeId"
+                Screen.NoteDetail.route.replace("{${Screen.PARAM_NOTE_ID}}", fallbackNodeId.toString())
             }
 
             ItemKind.RECORD -> {
@@ -67,7 +67,7 @@ object DetailNavigationContract {
             }
 
             null -> {
-                "${Screen.Notes.route}?noteId=$fallbackNodeId"
+                Screen.NoteDetail.route.replace("{${Screen.PARAM_NOTE_ID}}", fallbackNodeId.toString())
             }
         }
 }

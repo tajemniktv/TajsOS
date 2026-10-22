@@ -4,13 +4,10 @@
 
 package com.tajemniktv.tajos.ui.components.layout
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,10 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
@@ -86,10 +82,8 @@ data class ShellModeOption(
 )
 
 /**
- * Fixed shell header with greeting, global search, mode switcher, and notifications popover.
+ * Current location, screen actions, global search, modes, and notifications.
  *
- * @param greeting The greeting message (e.g., "Good morning, user").
- * @param protocolText The text indicating current protocol state.
  * @param currentModeLabel The label of the currently active mode.
  * @param modeOptions Available modes to switch to.
  * @param notifications List of current notifications.
@@ -101,8 +95,6 @@ data class ShellModeOption(
  */
 @Composable
 fun AppShellHeader(
-    greeting: String,
-    protocolText: String,
     currentModeLabel: String,
     modeOptions: List<ShellModeOption>,
     notifications: List<NotificationUiModel>,
@@ -150,57 +142,29 @@ fun AppShellHeader(
                     Spacer(Modifier.width(8.dp))
                 }
 
-                HeaderGreeting(
-                    greeting = greeting,
-                    protocolText = protocolText,
-                    modifier = if (isDesktop) Modifier.width(320.dp) else Modifier.weight(1f),
-                )
-
-                if (isDesktop) {
-                    Spacer(Modifier.width(24.dp))
-                    GlobalSearchBar(onClick = onSearchClick, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(24.dp))
-                    HeaderScreenContext(
-                        model = screenHeader,
-                        modifier = Modifier.width(300.dp),
+                HeaderScreenContext(model = screenHeader, modifier = Modifier.weight(1f))
+                if (isDesktop && screenHeader.actions != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = screenHeader.actions,
                     )
-                    if (screenHeader.actions != null) {
-                        Spacer(Modifier.width(16.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = screenHeader.actions,
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(12.dp))
-                    IconButton(onClick = onSearchClick, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(Res.string.screen_search),
-                            tint = TajsOSTheme.Text,
-                        )
-                    }
-                    if (screenHeader.actions != null) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            content = screenHeader.actions,
-                        )
-                        Spacer(Modifier.width(12.dp))
+                }
+                IconButton(onClick = onSearchClick, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.Search, stringResource(Res.string.screen_search), tint = TajsOSTheme.Text)
+                }
+                if (isDesktop) {
+                    HeaderModeSwitcher(
+                        currentModeLabel = currentModeLabel,
+                        modeOptions = modeOptions,
+                        expanded = shellState.modeDropdownExpanded,
+                        onExpandedChange = { shellState.modeDropdownExpanded = it },
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    ) {
+                        onModeSelect(it)
+                        shellState.modeDropdownExpanded = false
                     }
                 }
-
-                HeaderModeSwitcher(
-                    currentModeLabel = currentModeLabel,
-                    modeOptions = modeOptions,
-                    expanded = shellState.modeDropdownExpanded,
-                    onExpandedChange = { shellState.modeDropdownExpanded = it },
-                ) {
-                    onModeSelect(it)
-                    shellState.modeDropdownExpanded = false
-                }
-                Spacer(Modifier.width(10.dp))
                 NotificationsPopover(
                     expanded = shellState.notificationsExpanded,
                     notifications = notifications,
@@ -208,41 +172,20 @@ fun AppShellHeader(
                 )
             }
 
-            screenHeader.toolbar?.invoke()
-        }
-    }
-}
+            if (!isDesktop) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    HeaderModeSwitcher(
+                        currentModeLabel, modeOptions, shellState.modeDropdownExpanded,
+                        { shellState.modeDropdownExpanded = it }, Modifier.widthIn(max = 140.dp),
+                    ) { onModeSelect(it); shellState.modeDropdownExpanded = false }
+                    screenHeader.actions?.let { actions -> Row(content = actions) }
+                }
+            }
 
-/**
- * Left-side greeting and protocol state in the shell header.
- */
-@Composable
-fun HeaderGreeting(
-    greeting: String,
-    protocolText: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = greeting,
-            style = MaterialTheme.typography.titleLarge,
-            color = TajsOSTheme.Text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.height(2.dp))
-        Surface(
-            color = TajsOSTheme.Primary.copy(alpha = 0.1f),
-            shape = RoundedCornerShape(TajsOSTheme.RadiusSm),
-        ) {
-            Text(
-                text = protocolText.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = TajsOSTheme.Primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            )
+            screenHeader.toolbar?.invoke()
         }
     }
 }
@@ -288,6 +231,7 @@ private fun HeaderScreenContext(
 @Composable
 private fun HeaderBreadcrumbs(breadcrumbs: List<ScreenHeaderBreadcrumb>) {
     Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(TajsOSTheme.SpacingXs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -388,18 +332,6 @@ fun HeaderModeSwitcher(
     modifier: Modifier = Modifier,
     onModeSelect: (Long) -> Unit,
 ) {
-    val pulseTransition = rememberInfiniteTransition(label = "modePulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 1f,
-        animationSpec =
-            infiniteRepeatable(
-                animation = tween(durationMillis = 1500, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-        label = "modePulseAlpha",
-    )
-
     Box(modifier = modifier) {
         Surface(
             onClick = { onExpandedChange(!expanded) },
@@ -420,18 +352,19 @@ fun HeaderModeSwitcher(
                     modifier =
                         Modifier
                             .size(8.dp)
-                            .alpha(pulseAlpha)
                             .background(TajsOSTheme.Success, CircleShape),
                 )
                 Text(
                     text =
                         stringResource(
                             Res.string.header_mode_label,
-                            currentModeLabel.uppercase(),
+                            currentModeLabel,
                         ),
                     style = MaterialTheme.typography.labelSmall,
                     color = TajsOSTheme.Text,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,

@@ -17,7 +17,7 @@ Firebase client configuration. The public CI placeholder is only for build check
 
 ### Features
 
-- a **command center** for what matters now,
+- a **Life Atlas overview** of your areas, upcoming commitments and recent knowledge,
 - a **knowledge layer** for notes, records, and reference,
 - a **project/life manager** for keeping different domains organized,
 - an **insight layer** for lightweight patterns, reviews, and self-understanding.
@@ -40,6 +40,25 @@ The app is built around a small set of shared life objects that can still stay c
 Instead of splitting everything into isolated tools, TajsOS tries to make them work as one system.
 Quick Inbox capture and direct structured creation are both supported workflows; there is no
 mandatory Inbox detour for a new Task or Note.
+
+### Using your space
+
+The dashboard opens Life Atlas. Open an Area to see its Projects and directly assigned items;
+open a Project to work with its tasks, notes, records, files and activity. Breadcrumbs show the
+path back through Area and Space. These are views over existing relationships, not filesystem
+folders or a new storage hierarchy. The configured block dashboard remains available through
+**Dashboard modules**, and specialist destinations remain in navigation.
+
+Notes and records open in a preview while preserving the originating screen. On wide desktop
+windows the preview sits alongside the page; narrow windows use the full content pane. Choose
+**Open note editor** to write in the full note screen. It supports Markdown source and a preview
+of headings, bold, lists, quotes and fenced code. Existing note autosave, failure/retry and
+in-memory draft retention still apply. **Details & connections** exposes organization,
+attachments and the other existing note tools. This is a bounded Markdown renderer, not full
+CommonMark or a rich-text document migration.
+
+The default appearance uses mineral light surfaces, evergreen accents and Outfit typography.
+Previously saved light/dark and custom accent choices remain respected.
 
 ### Local persistence shape
 

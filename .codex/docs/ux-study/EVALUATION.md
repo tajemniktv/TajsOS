@@ -1,5 +1,8 @@
 # Redesign evaluation
 
+**Native follow-through:** The owner subsequently selected Life Atlas with contextual previews and authorized direct changes in the experimental app. See [native implementation and validation](NATIVE-IMPLEMENTATION.md). The original exploration and recommendations below are historical.
+
+
 ## Recommendation
 
 **Continue with Life atlas for the whole-life home, and use the Connected workspace's inspector for desktop item context.** It makes the area-by-area picture explicit while retaining a direct path from a summary to its sources. Personal journal is a worthwhile optional briefing view, but its reading/scrolling cost makes it a weaker default for comparing several areas quickly.

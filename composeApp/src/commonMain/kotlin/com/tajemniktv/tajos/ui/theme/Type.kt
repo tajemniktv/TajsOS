@@ -101,169 +101,222 @@ fun jetBrainsMonoFontFamily() =
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun tajsOSTypography(): Typography {
-    val spaceGrotesk = spaceGroteskFontFamily()
     val outfit = outfitFontFamily()
     val jetBrainsMono = jetBrainsMonoFontFamily()
 
     return Typography(
         displayLarge =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
-                fontSize = 32.sp,
+                fontSize = 40.sp,
+                lineHeight = 48.sp,
             ),
         displayMedium =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
             ),
         displaySmall =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
             ),
         headlineLarge =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
             ),
         headlineMedium =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                lineHeight = 34.sp,
             ),
         headlineSmall =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                lineHeight = 30.sp,
             ),
         titleLarge =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
             ),
         titleMedium =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.SemiBold,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
             ),
         titleSmall =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             ),
         bodyLarge =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Normal,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
                 letterSpacing = 0.5.sp,
+                fontSize = 16.sp,
+                lineHeight = 26.sp,
             ),
         bodyMedium =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Normal,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
             ),
         bodySmall =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Normal,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             ),
         labelLarge =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             ),
         labelMedium =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             ),
         labelSmall =
             TextStyle(
                 fontFamily = jetBrainsMono,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
                 letterSpacing = 1.sp,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
             ),
         // Expressive variants
         displayLargeEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 40.sp,
+                lineHeight = 48.sp,
             ),
         displayMediumEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
             ),
         displaySmallEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 28.sp,
+                lineHeight = 36.sp,
             ),
         headlineLargeEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 32.sp,
+                lineHeight = 40.sp,
             ),
         headlineMediumEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 26.sp,
+                lineHeight = 34.sp,
             ),
         headlineSmallEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                lineHeight = 30.sp,
             ),
         titleLargeEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                lineHeight = 28.sp,
             ),
         titleMediumEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
             ),
         titleSmallEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             ),
         bodyLargeEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 26.sp,
             ),
         bodyMediumEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                lineHeight = 22.sp,
             ),
         bodySmallEmphasized =
             TextStyle(
                 fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             ),
         labelLargeEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
             ),
         labelMediumEmphasized =
             TextStyle(
-                fontFamily = spaceGrotesk,
+                fontFamily = outfit,
                 fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
             ),
         labelSmallEmphasized =
             TextStyle(
                 fontFamily = jetBrainsMono,
                 fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                lineHeight = 16.sp,
             ),
     )
 }

@@ -4,6 +4,11 @@
 
 package com.tajemniktv.tajos.ui.screens.projects.detail
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.TextButton
+import com.tajemniktv.tajos.ui.components.atlas.*
+import tajsos.composeapp.generated.resources.*
 import androidx.compose.foundation.background
 import com.tajemniktv.tajos.ui.components.common.mouseClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -115,136 +120,30 @@ object ProjectDetailBlockRegistry {
 
 @Composable
 private fun renderProjectHeader(context: ProjectDetailContext) {
-    DetailHeader(
+    AtlasHomeHeader(
         title = context.project.title,
-        subtitle = stringResource(Res.string.project_detail_mission_control),
+        subtitle = stringResource(Res.string.atlas_project_home),
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun renderProjectHero(context: ProjectDetailContext) {
-    val project = context.project
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = TajsOSTheme.SurfaceHighest,
-        shape = RoundedCornerShape(TajsOSTheme.RadiusMd),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(Res.string.project_detail_outcome),
-                style = MaterialTheme.typography.labelSmall,
-                color = TajsOSTheme.Primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-            )
-            Text(
-                text = context.outcomeText,
-                style = MaterialTheme.typography.bodyLarge,
-                color = TajsOSTheme.Text,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AssistChip(
-                        onClick = context.onStatusClick,
-                        label = {
-                            Text(
-                                "${
-                                    stringResource(
-                                        Res.string.project_detail_status,
-                                    )
-                                }: ${project.projectStateOrNull()?.name ?: project.status}",
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
-                    )
-                    AssistChip(
-                        onClick = {},
-                        label = { Text("${stringResource(Res.string.project_detail_health)}: ${context.healthLabel}") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.BarChart,
-                                contentDescription = null,
-                                tint = context.healthColor,
-                            )
-                        },
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = "${(context.progress * 100f).roundToInt()}%",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = TajsOSTheme.Text,
-                    )
-                    Text(
-                        text =
-                            stringResource(
-                                Res.string.project_detail_progress_value,
-                                (context.progress * 100f).roundToInt(),
-                                context.completedTasksCount,
-                                context.totalTasksCount,
-                            ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TajsOSTheme.Muted,
-                    )
-                }
-            }
-
-            LinearProgressIndicator(
-                progress = { context.progress.coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(7.dp),
-                color = if (project.isFrozen) TajsOSTheme.Muted else TajsOSTheme.Primary,
-                trackColor = TajsOSTheme.SurfaceLow,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledTonalButton(onClick = context.onStatusClick) {
-                    Icon(Icons.Default.Tune, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(Res.string.project_detail_set_status))
-                }
-                FilledTonalButton(onClick = {}) {
-                    Icon(Icons.Default.FolderOpen, null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(context.areaName ?: stringResource(Res.string.detail_unassign))
-                }
-                AssistChip(
-                    onClick = {},
-                    label = {
-                        Text(
-                            "${stringResource(Res.string.project_detail_target_date)}: ${
-                                formatTimestamp(
-                                    context.targetDate,
-                                )
-                            }",
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Default.CalendarToday, null) },
-                )
-            }
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(context.outcomeText, style = MaterialTheme.typography.bodyLarge, color = TajsOSTheme.Muted)
+        Text(stringResource(Res.string.atlas_task_count, context.completedTasksCount, context.totalTasksCount), style = MaterialTheme.typography.bodyMedium, color = TajsOSTheme.Muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtlasCreateButton(context.viewModel, "task", context.project.id, context.project.areaId, context.onNavigate)
+            AtlasCreateButton(context.viewModel, "note", context.project.id, context.project.areaId, context.onNavigate)
+            TextButton(onClick = context.onStatusClick) { Text(stringResource(Res.string.project_detail_set_status)) }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun renderProjectTabs(context: ProjectDetailContext) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ProjectDetailTab.entries.forEach { tab ->
             FilterChip(
                 selected = context.selectedTab == tab,
@@ -269,57 +168,17 @@ private fun renderProjectContent(context: ProjectDetailContext) {
         ) {
             when (context.selectedTab) {
                 ProjectDetailTab.Overview -> {
-                    ProjectSectionTitle(
-                        Res.string.project_detail_next_actions,
-                        Icons.Default.PlayArrow,
-                    )
-                    if (context.nextActions.isEmpty()) {
-                        ProjectEmptyState(Res.string.project_detail_empty_work)
-                    } else {
-                        context.nextActions.take(6).forEach {
-                            LinkedNodeItem(
-                                title = it.title,
-                                subtitle =
-                                    it.nextSmallestStep
-                                        ?: stringResource(Res.string.project_detail_actions),
-                                icon = Icons.Default.CheckCircle,
-                                onClick = { context.onEditNode(it.id) },
-                            )
+                    AtlasSection(stringResource(Res.string.atlas_tasks), stringResource(Res.string.atlas_all_work), { context.onSelectTab(ProjectDetailTab.Work) }) {
+                        if (context.linkedTasks.isEmpty()) Text(stringResource(Res.string.project_detail_empty_work), color = TajsOSTheme.Muted)
+                        else if (context.nextActions.isEmpty() && context.blockedTasks.isEmpty()) Text(stringResource(Res.string.atlas_no_active_tasks), color = TajsOSTheme.Muted)
+                        (context.nextActions + context.blockedTasks).distinctBy { it.id }.take(5).forEach { item ->
+                            AtlasItemRow(item, item.nextSmallestStep.orEmpty(), { context.onEditNode(item.id) })
                         }
                     }
-
-                    ProjectSectionTitle(
-                        Res.string.project_detail_blockers,
-                        Icons.Default.Block,
-                    )
-                    if (context.blockedTasks.isEmpty()) {
-                        ProjectEmptyState(Res.string.project_detail_empty_blockers)
-                    } else {
-                        context.blockedTasks.take(4).forEach {
-                            LinkedNodeItem(
-                                title = it.title,
-                                subtitle =
-                                    it.nextSmallestStep
-                                        ?: stringResource(Res.string.project_detail_work),
-                                icon = Icons.Default.Block,
-                                onClick = { context.onEditNode(it.id) },
-                            )
-                        }
-                    }
-
-                    if (context.milestones.isNotEmpty()) {
-                        ProjectSectionTitle(
-                            Res.string.project_detail_schedule,
-                            Icons.Default.CalendarToday,
-                        )
-                        context.milestones.forEach {
-                            LinkedNodeItem(
-                                title = it.title,
-                                subtitle = formatTimestamp(it.dueAt),
-                                icon = Icons.Default.Schedule,
-                                onClick = { context.onEditNode(it.id) },
-                            )
-                        }
+                    AtlasSection(stringResource(Res.string.atlas_knowledge), stringResource(Res.string.atlas_all_notes), { context.onSelectTab(ProjectDetailTab.Notes) }) {
+                        val knowledge = (context.linkedNotes + context.linkedRecords).sortedByDescending { it.updatedAt }
+                        if (knowledge.isEmpty()) Text(stringResource(Res.string.project_detail_empty_notes), color = TajsOSTheme.Muted)
+                        knowledge.take(5).forEach { item -> AtlasItemRow(item, stringResource(Res.string.atlas_updated, atlasDate(item.updatedAt)), { context.onEditNode(item.id) }) }
                     }
                 }
 
@@ -455,6 +314,7 @@ private fun renderProjectContent(context: ProjectDetailContext) {
 
 @Composable
 private fun renderProjectSidebar(context: ProjectDetailContext) {
+    AtlasDisclosure(stringResource(Res.string.atlas_connections), context.project.id) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -552,6 +412,7 @@ private fun renderProjectSidebar(context: ProjectDetailContext) {
             }
         }
     }
+}
 }
 
 @Composable

@@ -1,5 +1,8 @@
 # TajsOS whole-life UX study
 
+**Native follow-through:** The owner subsequently selected Life Atlas with contextual previews and authorized direct changes in the experimental app. See [native implementation and validation](NATIVE-IMPLEMENTATION.md). The original exploration and recommendations below are historical.
+
+
 **Design exploration, not a shipped app or a replacement frontend.** Reviewed against production `dev` at `973cb021` on 22 October 2026. The owner requested desktop priority, a home view describing the state of their life, and exploration of a full redesign/new identity. The study does not select a production default.
 
 Open [the interactive comparison](index.html). Each concept contains an overview, five life areas, commitments, knowledge, Inbox, search, capture, and connected item details. Use **Walkthrough** for the comparison tasks, a simulated save failure, enlarged text, and sample reset. The data is fictional. Edits live in this browser tab's session storage only; no application database, account, analytics or external service is connected.

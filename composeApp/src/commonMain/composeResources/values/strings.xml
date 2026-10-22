@@ -22,7 +22,7 @@
     <string name="nav_uptime_value">99.9%</string>
 
     <!-- Screens -->
-    <string name="screen_dash">Dashboard</string>
+    <string name="screen_dash">My space</string>
     <string name="screen_briefing">Briefing</string>
     <string name="screen_inbox">Inbox</string>
     <string name="screen_search">Search</string>
@@ -754,17 +754,17 @@
     <string name="project_detail_progress">%1$d%% COMPLETE // %2$d/%3$d ITEMS</string>
     <string name="project_detail_next_actions">NEXT ACTIONS</string>
     <string name="project_detail_no_tasks">No active tasks.</string>
-    <string name="project_detail_linked_notes">LINKED NOTES</string>
+    <string name="project_detail_linked_notes">Notes</string>
     <string name="project_detail_linked_tasks">LINKED TASKS</string>
     <string name="project_detail_linked_records">LINKED RECORDS</string>
     <string name="project_detail_resources">REFERENCE</string>
-    <string name="project_detail_timeline">PROJECT TIMELINE</string>
+    <string name="project_detail_timeline">Activity</string>
     <string name="project_detail_inbox_all">PROJECT INBOX &amp; ALL ITEMS</string>
     <string name="project_detail_mission_control">PROJECT MISSION CONTROL</string>
-    <string name="project_detail_overview">OVERVIEW</string>
-    <string name="project_detail_work">WORK</string>
-    <string name="project_detail_assets">ASSETS</string>
-    <string name="project_detail_review">REVIEW</string>
+    <string name="project_detail_overview">Home</string>
+    <string name="project_detail_work">Tasks</string>
+    <string name="project_detail_assets">Files</string>
+    <string name="project_detail_review">Review</string>
     <string name="project_detail_contextual_panel">CONTEXTUAL PANEL</string>
     <string name="project_detail_relations">RELATIONS</string>
     <string name="project_detail_actions">ACTIONS</string>
@@ -800,12 +800,12 @@
     <string name="area_detail_subtitle">RESPONSIBILITY CONTROL</string>
     <string name="area_detail_mission_control">AREA MISSION CONTROL</string>
     <string name="area_detail_responsibility_fallback">Define this area responsibility so work and projects stay aligned over time.</string>
-    <string name="area_detail_tab_overview">OVERVIEW</string>
-    <string name="area_detail_tab_projects">PROJECTS</string>
-    <string name="area_detail_tab_work">WORK</string>
-    <string name="area_detail_tab_notes">NOTES</string>
-    <string name="area_detail_tab_timeline">TIMELINE</string>
-    <string name="area_detail_tab_review">REVIEW</string>
+    <string name="area_detail_tab_overview">Home</string>
+    <string name="area_detail_tab_projects">Projects</string>
+    <string name="area_detail_tab_work">Tasks</string>
+    <string name="area_detail_tab_notes">Notes &amp; records</string>
+    <string name="area_detail_tab_timeline">Activity</string>
+    <string name="area_detail_tab_review">Review</string>
     <string name="area_detail_open_responsibilities">OPEN RESPONSIBILITIES</string>
     <string name="area_detail_pressure">PRESSURE / RISK</string>
     <string name="area_detail_review_signals">REVIEW SIGNALS</string>
@@ -1059,8 +1059,8 @@
     <string name="vaults_desc">Keep durable reference, official deadlines, and find-later items easy to retrieve without turning storage into a separate product world.</string>
 
     <!-- Sidebar & Header -->
-    <string name="sidebar_brand">TAJSOS</string>
-    <string name="sidebar_new_entry">NEW ENTRY</string>
+    <string name="sidebar_brand">TajsOS</string>
+    <string name="sidebar_new_entry">Capture</string>
     <string name="header_search_placeholder">Search across TajsOS</string>
     <string name="header_status_label">TAJSOS // STATUS: %1$s</string>
     <string name="header_menu">Menu</string>
@@ -1068,7 +1068,7 @@
     <string name="header_notifications_title">SYSTEM STATUS</string>
     <string name="no_active_system_alerts">No active system alerts.</string>
     <string name="pending_nodes_due_soon">No pending nodes due soon.</string>
-    <string name="header_mode_label">SYSTEM: %1$s</string>
+    <string name="header_mode_label">%1$s</string>
     <string name="shell_protocol_state_with_name">Protocol state: %1$s</string>
     <string name="shell_protocol_state_standby">Protocol state: standby</string>
     <string name="shell_mode_standby">STANDBY</string>

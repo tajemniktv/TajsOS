@@ -97,7 +97,7 @@ class PreferencesRepository(
     val isDarkThemeEnabled: Flow<Boolean> =
         safeData
             .map { preferences ->
-                preferences[PreferencesKeys.DARK_THEME_ENABLED] ?: true
+                preferences[PreferencesKeys.DARK_THEME_ENABLED] ?: false
             }
 
     /** Selected accent color, mapping the former default to the current palette across upgrades. */
@@ -105,7 +105,7 @@ class PreferencesRepository(
         safeData
             .map { preferences ->
                 val stored = preferences[PreferencesKeys.ACCENT_COLOR]
-                if (stored == null || stored.equals("#BA9EFF", ignoreCase = true)) "#D3BFFF" else stored
+                if (stored == null) "#236B5D" else if (stored.equals("#BA9EFF", ignoreCase = true)) "#D3BFFF" else stored
             }
 
     /**

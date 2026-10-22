@@ -79,6 +79,7 @@ import com.tajemniktv.tajos.ui.components.common.EmptyState
 import com.tajemniktv.tajos.ui.components.common.mouseClickable
 import com.tajemniktv.tajos.ui.theme.PaletteAccentAmber
 import com.tajemniktv.tajos.ui.theme.PaletteAccentBlue
+import com.tajemniktv.tajos.ui.theme.AtlasEvergreen
 import com.tajemniktv.tajos.ui.theme.PaletteAccentGreen
 import com.tajemniktv.tajos.ui.theme.PaletteAccentRose
 import com.tajemniktv.tajos.ui.theme.PrimaryPurple
@@ -325,6 +326,7 @@ private fun renderSettingsAppearance(context: SettingsDashboardContext) {
 
     val accentOptions =
         listOf(
+            AtlasEvergreen,
             PrimaryPurple,
             PaletteAccentBlue,
             PaletteAccentRose,

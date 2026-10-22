@@ -4,6 +4,12 @@
 
 package com.tajemniktv.tajos
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import com.tajemniktv.tajos.data.isNoteItem
+import com.tajemniktv.tajos.data.isRecordItem
+import com.tajemniktv.tajos.ui.components.atlas.ItemPreviewPane
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,6 +103,7 @@ fun App(
     val allAreas by viewModel.allAreas.collectAsState()
     val allTemplates by viewModel.allTemplates.collectAsState()
     val allNodes by viewModel.allNodes.collectAsState()
+    val noteDrafts by viewModel.noteEdits.drafts.collectAsState()
     val lastActiveProjectId by viewModel.lastActiveProjectId.collectAsState()
     val lastActiveAreaId by viewModel.lastActiveAreaId.collectAsState()
 
@@ -110,6 +117,8 @@ fun App(
     val sidebarMode by viewModel.sidebarMode.collectAsState()
     val sidebarExpandedWidthDp by viewModel.sidebarExpandedWidthDp.collectAsState()
 
+    var previewNodeId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(navBackStackEntry) { previewNodeId = null }
     var showCaptureSheetState by remember { mutableStateOf(value = false) }
     var selectedTasksTab by rememberSaveable { mutableStateOf(TasksTab.COMMAND) }
     val shellState = rememberAppShellState(sidebarMode = sidebarMode)
@@ -159,6 +168,7 @@ fun App(
         CompositionLocalProvider(LocalMainViewModel provides viewModel) {
             BoxWithConstraints(modifier = modifier) {
                 val isDesktop = maxWidth > 800.dp
+                val previewWide = maxWidth >= 1200.dp
 
                 /**
                  * The primary navigation callback for the main content area.
@@ -243,6 +253,7 @@ fun App(
                         Modifier.mouseButtons(
                             enabled = !showCaptureSheetState && !shellState.modeDropdownExpanded && !shellState.notificationsExpanded,
                             onBackClick = {
+                                if (previewNodeId != null) { previewNodeId = null; return@mouseButtons }
                                 val currentRoute = currentDestination?.route
                                 val canPop = navController.previousBackStackEntry != null
                                 if (!canPop) return@mouseButtons
@@ -286,13 +297,14 @@ fun App(
                             /**
                              * Callback for editing a node, resolves the correct detail route.
                              */
-                            val onEditNode: (Long) -> Unit = {
-                                navigate(
-                                    DetailNavigationContract.routeForNodeId(
-                                        it,
-                                        stableNodes.items,
-                                    ),
-                                )
+                            val onEditNode: (Long) -> Unit = { id ->
+                                val node = allNodes.firstOrNull { it.node.id == id }?.node
+                                if (node != null && (node.isNoteItem() || node.isRecordItem())) previewNodeId = id
+                                else navigate(DetailNavigationContract.routeForNodeId(id, stableNodes.items))
+                            }
+                            val previewNode = allNodes.firstOrNull { it.node.id == previewNodeId }?.node
+                            LaunchedEffect(previewNodeId, previewNode) {
+                                if (previewNodeId != null && previewNode == null) previewNodeId = null
                             }
 
                             val mainViewModel = LocalMainViewModel.current
@@ -300,7 +312,7 @@ fun App(
                             NavHost(
                                 navController = navController,
                                 startDestination = Screen.Dashboard.route,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().padding(end = if (previewNode != null && previewWide) 420.dp else 0.dp),
                             ) {
                                 composable(Screen.Briefing.route) {
                                     com.tajemniktv.tajos.ui.screens.briefing.BriefingRoute(
@@ -735,7 +747,7 @@ fun App(
                                 }
                             }
 
-                            if (!isDesktop || (currentDestination?.route != Screen.Dashboard.route)) {
+                            if (!isDesktop) {
                                 FloatingActionButton(
                                     onClick = { showCaptureSheetState = true },
                                     containerColor = MaterialTheme.colorScheme.primary,
@@ -747,6 +759,18 @@ fun App(
                                         contentDescription = stringResource(Res.string.nav_capture),
                                     )
                                 }
+                            }
+
+                            previewNode?.let { node ->
+                                ItemPreviewPane(
+                                    node = noteDrafts[node.id]?.let { node.copy(title = it.title ?: node.title, content = it.content ?: node.content) } ?: node,
+                                    area = allAreas.firstOrNull { it.id == node.areaId },
+                                    project = allProjects.firstOrNull { it.id == node.projectId },
+                                    onClose = { previewNodeId = null },
+                                    onEdit = { previewNodeId = null; navigate(DetailNavigationContract.routeForNodeId(node.id, stableNodes.items)) },
+                                    onNavigate = { previewNodeId = null; navigate(it) },
+                                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().then(if (previewWide) Modifier.width(420.dp) else Modifier.fillMaxSize()),
+                                )
                             }
 
                             AppCaptureSheet(

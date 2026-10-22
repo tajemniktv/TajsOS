@@ -23,7 +23,7 @@ object TajsOSTheme {
      */
     internal var currentColors by mutableStateOf(
         TajsOSColors(
-            primary = PrimaryPurple,
+            primary = AtlasEvergreen,
             primaryDim = PrimaryPurpleDim,
             background = DeepBackground,
             surface = SurfaceDark,
@@ -272,8 +272,8 @@ fun buildTajsOSColors(
 ): TajsOSColors =
     if (isDark) {
         TajsOSColors(
-            primary = accentColor,
-            primaryDim = accentColor.copy(alpha = 0.6f),
+            primary = if (accentColor == AtlasEvergreen) AtlasEvergreenDark else accentColor,
+            primaryDim = (if (accentColor == AtlasEvergreen) AtlasEvergreenDark else accentColor).copy(alpha = 0.6f),
             background = DeepBackground,
             surface = SurfaceDark,
             surfaceLowest = SurfaceContainerLowest,
@@ -317,8 +317,8 @@ fun buildTajsOSColors(
  */
 @Composable
 internal fun TajsOSTheme(
-    darkTheme: Boolean = true,
-    accentColor: Color = PrimaryPurple,
+    darkTheme: Boolean = false,
+    accentColor: Color = AtlasEvergreen,
     content: @Composable () -> Unit,
 ) {
     val tajsOSColors = buildTajsOSColors(darkTheme, accentColor)
@@ -331,8 +331,12 @@ internal fun TajsOSTheme(
         if (darkTheme) {
             darkColorScheme(
                 primary = tajsOSColors.primary,
-                primaryContainer = tajsOSColors.primaryDim,
-                secondary = tajsOSColors.primaryDim,
+                primaryContainer = tajsOSColors.surfaceHighest,
+                onPrimaryContainer = tajsOSColors.text,
+                secondary = tajsOSColors.primary,
+                onSecondary = tajsOSColors.background,
+                secondaryContainer = tajsOSColors.surfaceHighest,
+                onSecondaryContainer = tajsOSColors.text,
                 background = tajsOSColors.background,
                 surface = tajsOSColors.surface,
                 surfaceDim = tajsOSColors.surfaceLow,
@@ -345,8 +349,8 @@ internal fun TajsOSTheme(
                 onPrimary = tajsOSColors.background,
                 onBackground = tajsOSColors.text,
                 onSurface = tajsOSColors.text,
-                surfaceVariant = tajsOSColors.muted,
-                onSurfaceVariant = tajsOSColors.text,
+                surfaceVariant = tajsOSColors.surfaceHigh,
+                onSurfaceVariant = tajsOSColors.muted,
                 outlineVariant = tajsOSColors.ghostBorder,
                 outline = tajsOSColors.border,
                 error = tajsOSColors.error,
@@ -354,8 +358,12 @@ internal fun TajsOSTheme(
         } else {
             lightColorScheme(
                 primary = tajsOSColors.primary,
-                primaryContainer = tajsOSColors.primaryDim,
-                secondary = tajsOSColors.primaryDim,
+                primaryContainer = tajsOSColors.surfaceHighest,
+                onPrimaryContainer = tajsOSColors.text,
+                secondary = tajsOSColors.primary,
+                onSecondary = tajsOSColors.background,
+                secondaryContainer = tajsOSColors.surfaceHighest,
+                onSecondaryContainer = tajsOSColors.text,
                 background = tajsOSColors.background,
                 surface = tajsOSColors.surface,
                 surfaceDim = tajsOSColors.surfaceLow,
@@ -368,8 +376,8 @@ internal fun TajsOSTheme(
                 onPrimary = tajsOSColors.background,
                 onBackground = tajsOSColors.text,
                 onSurface = tajsOSColors.text,
-                surfaceVariant = tajsOSColors.muted,
-                onSurfaceVariant = tajsOSColors.text,
+                surfaceVariant = tajsOSColors.surfaceHigh,
+                onSurfaceVariant = tajsOSColors.muted,
                 outlineVariant = tajsOSColors.ghostBorder,
                 outline = tajsOSColors.border,
                 error = tajsOSColors.error,

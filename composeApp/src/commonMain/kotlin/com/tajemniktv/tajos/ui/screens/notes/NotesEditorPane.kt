@@ -22,6 +22,8 @@ import tajsos.composeapp.generated.resources.notes_workspace_untitled
 import tajsos.composeapp.generated.resources.notes_workspace_word_count
 
 import com.tajemniktv.tajos.ui.components.TactileOutlinedTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
@@ -169,26 +171,10 @@ fun NotesEditorPane(
                         onDelete = onDelete,
                     )
                     Spacer(Modifier.height(8.dp))
-                    BasicTextField(
-                        value = note.content,
-                        onValueChange = onContentChange,
-                        cursorBrush = SolidColor(TajsOSTheme.Primary),
-                        textStyle =
-                            MaterialTheme.typography.bodyLarge.merge(
-                                TextStyle(
-                                    color = TajsOSTheme.Text,
-                                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.35f,
-                                ),
-                            ),
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = true)
-                                .background(
-                                    color = TajsOSTheme.SurfaceHigh.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(TajsOSTheme.RadiusMd),
-                                ).padding(18.dp),
-                    )
+                    androidx.compose.runtime.key(note.id) {
+                        MarkdownNoteEditor(note.content, onContentChange,
+                            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()))
+                    }
                 }
             }
         }

@@ -224,11 +224,12 @@ class ScreenTest {
     }
 
     @Test
-    fun briefing_isFirstInCoreNavigationGroup() {
+    fun spaceAndItsContentsLeadCoreNavigationGroup() {
         val coreScreens = Screen.groupedItems
             .map { it.second }
             .firstOrNull { it.contains(Screen.Briefing) }
-        assertEquals(Screen.Briefing, coreScreens?.firstOrNull(), "Briefing should be the first item in the core nav group")
+        assertEquals(listOf(Screen.Dashboard, Screen.Areas, Screen.Projects, Screen.Notes), coreScreens?.take(4))
+        assertTrue(coreScreens.orEmpty().contains(Screen.Briefing), "Briefing remains reachable")
     }
 
     @Test

@@ -56,6 +56,7 @@ data class ProjectDetailPlan(
  */
 data class ProjectDetailContext(
     val viewModel: MainViewModel,
+    val onNavigate: (String) -> Unit = {},
     val project: NodeEntity,
     val areaName: String?,
     val healthLabel: String,

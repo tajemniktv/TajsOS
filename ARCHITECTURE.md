@@ -144,6 +144,19 @@ Own:
 
 They should not all reinvent layout, spacing, header behavior, and shell integration from scratch.
 
+The default Dashboard presentation is `AtlasDashboardRoute`. Its pure `buildAtlasSnapshot`
+projection reads canonical Nodes, excludes archived/deleted items and uses the same direct
+Area assignments as current DAO collections. It does not infer missing inheritance, write
+membership, or replace the D04 migration contract. Projects remain outcome containers and
+Areas remain ongoing responsibilities. Existing configured Dashboard blocks have a separate
+modules view; their persisted layout JSON is untouched.
+
+`App` owns the preview selection and uses the existing detail navigation contract when the user
+opens a full editor. A wide preview reserves content width; narrow previews cover the content
+pane. Notes workspace previews share `ItemPreviewPane`. Markdown editing uses `noteEdits` and
+the existing field-specific save command; no alternate document store is introduced. Native
+back events, Escape and mouse back close the preview before leaving its context.
+
 Task-list presentations in Command, Inbox, Today, and Archive reuse `TaskRow` for titles,
 metadata, open semantics, mouse context menus and keyboard activation. Views still own their
 actions; compact rows wrap actions below the title. The All Tasks master-detail table retains its

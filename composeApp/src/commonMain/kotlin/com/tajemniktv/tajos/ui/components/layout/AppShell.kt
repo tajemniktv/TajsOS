@@ -26,7 +26,6 @@ import androidx.navigation.NavDestination
 import com.tajemniktv.tajos.data.ModeEntity
 import com.tajemniktv.tajos.data.PackRegistry
 import com.tajemniktv.tajos.data.UserProfile
-import com.tajemniktv.tajos.data.resolveDisplayName
 import com.tajemniktv.tajos.ui.Screen
 import com.tajemniktv.tajos.ui.SidebarMode
 import com.tajemniktv.tajos.ui.components.common.ProvideGlassSystem
@@ -39,21 +38,12 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import tajsos.composeapp.generated.resources.Res
-import tajsos.composeapp.generated.resources.briefing_greeting_afternoon
-import tajsos.composeapp.generated.resources.briefing_greeting_evening
-import tajsos.composeapp.generated.resources.briefing_greeting_morning
-import tajsos.composeapp.generated.resources.briefing_greeting_night
 import tajsos.composeapp.generated.resources.shell_mode_execution
 import tajsos.composeapp.generated.resources.shell_mode_focus
 import tajsos.composeapp.generated.resources.shell_mode_recovery
 import tajsos.composeapp.generated.resources.shell_mode_standby
-import tajsos.composeapp.generated.resources.shell_protocol_state_standby
-import tajsos.composeapp.generated.resources.shell_protocol_state_with_name
-import kotlin.time.Clock
 
 /**
  * Top-level application chrome with persistent sidebar, shell header, and routed content slot.
@@ -113,11 +103,6 @@ fun AppShell(
     }
     val currentScreen = Screen.fromRoute(currentDestination?.route)
     val currentRoot = currentScreen?.sidebarContextRoot
-    val userName = userProfile.resolveDisplayName()
-    val greeting = timeGreeting(userName)
-    val protocolText =
-        currentMode?.name?.let { stringResource(Res.string.shell_protocol_state_with_name, it) }
-            ?: stringResource(Res.string.shell_protocol_state_standby)
     val modeOptions = rememberModeOptions(allModes)
     val standbyLabel = stringResource(Res.string.shell_mode_standby)
     val hazeState = rememberHazeState()
@@ -194,8 +179,6 @@ fun AppShell(
 
                     Column(modifier = Modifier.fillMaxSize().background(TajsOSTheme.Background)) {
                         AppShellHeader(
-                            greeting = greeting,
-                            protocolText = protocolText,
                             currentModeLabel = currentMode?.name ?: standbyLabel,
                             modeOptions = modeOptions,
                             notifications = notifications,
@@ -261,8 +244,6 @@ fun AppShell(
                                 .then(if (isGlassmorphismEnabled) Modifier.hazeSource(hazeState) else Modifier),
                     ) {
                         AppShellHeader(
-                            greeting = greeting,
-                            protocolText = protocolText,
                             currentModeLabel = currentMode?.name ?: standbyLabel,
                             modeOptions = modeOptions,
                             notifications = notifications,
@@ -321,28 +302,4 @@ private fun rememberModeOptions(modes: List<ModeEntity>): List<ShellModeOption> 
             isSelectable = false,
         ),
     )
-}
-
-/**
- * Generates a time-aware greeting message for the user.
- *
- * @param displayName The name to address the user by.
- * @return A localized greeting string (e.g. "Good morning, human").
- */
-@Composable
-private fun timeGreeting(displayName: String): String {
-    val hour =
-        Clock.System
-            .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-            .hour
-    val dayGreeting =
-        when (hour) {
-            in 5..11 -> stringResource(Res.string.briefing_greeting_morning)
-            in 12..17 -> stringResource(Res.string.briefing_greeting_afternoon)
-            in 18..22 -> stringResource(Res.string.briefing_greeting_evening)
-            else -> stringResource(Res.string.briefing_greeting_night)
-        }
-
-    return "$dayGreeting, $displayName"
 }

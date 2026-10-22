@@ -17,6 +17,16 @@ import tajsos.composeapp.generated.resources.type_project
 import tajsos.composeapp.generated.resources.type_record
 import tajsos.composeapp.generated.resources.type_task
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import com.tajemniktv.tajos.data.isNoteItem
+import com.tajemniktv.tajos.ui.screens.notes.MarkdownNoteEditor
+import com.tajemniktv.tajos.ui.components.atlas.atlasBreadcrumbs
+import tajsos.composeapp.generated.resources.atlas_connections
+import tajsos.composeapp.generated.resources.atlas_add_connection
+import tajsos.composeapp.generated.resources.atlas_note_title
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -106,7 +116,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.tajemniktv.tajos.data.ItemKind
-import com.tajemniktv.tajos.data.isNoteItem
 import com.tajemniktv.tajos.data.isTaskItem
 import com.tajemniktv.tajos.data.itemKindOrNull
 import com.tajemniktv.tajos.ui.MainViewModel
@@ -164,6 +173,7 @@ fun NoteDetailScreen(
         return
     }
 
+    var showConnections by remember(noteId) { mutableStateOf(false) }
     val node = nodeWithPin.node
     val noteDrafts by viewModel.noteEdits.drafts.collectAsState()
     val textDraft = noteDrafts[noteId]
@@ -255,6 +265,9 @@ fun NoteDetailScreen(
                 modifier = Modifier.size(18.dp),
             )
         }
+        IconButton(onClick = { showRelationDialog = true }) {
+            Icon(Icons.Default.Link, contentDescription = stringResource(Res.string.atlas_add_connection))
+        }
         IconButton(onClick = { showMoreDialog = true }, modifier = Modifier.size(48.dp)) {
             Icon(
                 Icons.Default.MoreVert,
@@ -312,7 +325,7 @@ fun NoteDetailScreen(
         onNavigate = onNavigate,
         screenHeader =
             ScreenHeaderModel(
-                breadcrumbs = screenBreadcrumbs(headerScreen),
+                breadcrumbs = atlasBreadcrumbs(areas.firstOrNull { it.id == node.areaId }, projects.firstOrNull { it.id == node.projectId }, onNavigate),
                 title = node.title,
                 subtitle = node.itemKindOrNull()?.let { itemKindLabel(it) },
                 actions = actions,
@@ -328,20 +341,19 @@ fun NoteDetailScreen(
             verticalArrangement = Arrangement.spacedBy(TajsOSTheme.SpacingLg),
         ) {
             com.tajemniktv.tajos.ui.screens.notes.NoteSaveStatus(textDraft) { viewModel.noteEdits.retry(noteId) }
-            plan.primary.forEach { block ->
-                NoteDetailBlocks.resolve(block.id)?.invoke(context)
+            if (node.isNoteItem()) {
+                OutlinedTextField(value = context.node.title, onValueChange = context.onUpdateTitle,
+                    label = { Text(stringResource(Res.string.atlas_note_title)) }, singleLine = true,
+                    textStyle = MaterialTheme.typography.headlineMedium, modifier = Modifier.fillMaxWidth())
+                androidx.compose.runtime.key(noteId) { MarkdownNoteEditor(context.node.content, context.onUpdateContent) }
+                TextButton(onClick = { showConnections = !showConnections }) { Text(stringResource(Res.string.atlas_connections)) }
+            }
+            if (!node.isNoteItem() || showConnections) plan.primary.forEach { block ->
+                if (!node.isNoteItem() || block.id !in setOf("note_header", "note_content_editor")) NoteDetailBlocks.resolve(block.id)?.invoke(context)
             }
         }
 
-        FloatingActionButton(
-            onClick = { showRelationDialog = true },
-            containerColor = TajsOSTheme.Primary,
-            contentColor = TajsOSTheme.Background,
-            shape = RoundedCornerShape(TajsOSTheme.RadiusMd),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) {
-            Icon(Icons.Default.Link, contentDescription = null)
-        }
+
     }
 
     // Dialogs

@@ -2,6 +2,33 @@
 
 Reviewed **16 October 2026**, on `dev` at `92b90a607336d07857c3fc2f6e1ed061658aceee`.
 
+## Native Atlas follow-through — 22 October 2026
+
+The owner selected Life Atlas with workspace-style previews, then explicitly requested direct
+changes in the experimental native app rather than another prototype or an opt-in experiment.
+That authorization supersedes the D19 enrollment gate for this presentation change. Persisted
+mode/layout JSON and the D10 field-authority review remain unchanged.
+
+**F15, partial:** Atlas is now the default Dashboard presentation over actual Nodes. Areas lead
+with their Projects; Project homes put tasks and knowledge together. Breadcrumbs expose the
+Space/Area/Project path. Configured Dashboard modules and specialist routes remain available.
+Area counts use current direct DAO membership; typed inheritance under D04 is still open.
+No filesystem/folder schema or authority migration is introduced.
+
+**F19, partial:** Notes/Records open in a context-preserving preview; note editing opens the
+full content-first screen and reuses `noteEdits` autosave/retry. The existing Notes workspace
+also opens a preview first. Project/Area headers no longer lead with dead status chips and
+unexplained health/load percentages. Other F19 findings, including Track fake state and
+Health's noninteractive title sections, remain open. F36–F38 are not fixed by this slice.
+
+**Visual correction:** rendered Compose evidence showed unspecified heading sizes collapsing
+to body size. The shared typography now defines explicit sizes and line heights. Shared colors
+follow the Atlas palette; saved theme/accent preferences still win. Markdown is a bounded
+source editor/renderer, not a rich-document storage migration or full CommonMark implementation.
+
+Validation results for this implementation are recorded in `ux-study/NATIVE-IMPLEMENTATION.md`.
+The earlier browser study remains historical design evidence.
+
 ## Whole-life UX review — 22 October 2026
 
 Current-source review at **`973cb021`**. The owner prioritized **Desktop**, an overview of **the state of their life**, and exploration of **a full redesign/new visual identity**. The [interactive study](ux-study/README.md), [evaluation](ux-study/EVALUATION.md), and [production implementation brief](ux-study/IMPLEMENTATION-BRIEF.md) implement that discovery scope. They are isolated design artifacts, not a new website target or a production UI replacement. No app storage, public API, mode default, customization or design token changed.
