@@ -1,0 +1,562 @@
+{
+  "scope": "Browser design study only; not production/native acceptance",
+  "baselineCommit": "973cb021",
+  "startedAt": "2026-10-22T19:37:09.042Z",
+  "completedAt": "2026-10-22T19:41:23.655Z",
+  "fixtureDate": "2026-10-22",
+  "fixtureItems": 12,
+  "browser": "Chromium in-app browser via CUA",
+  "assertionsPassed": 78,
+  "assertionsFailed": 0,
+  "checks": [
+    {
+      "name": "atlas: 1440x900 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "journal: 1440x900 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: 1440x900 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: 360x800 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: 360x800 Health stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: narrow capture fits viewport",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: 360x800 Health at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: mobile menu exposes areas",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: 360x800 long area name at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "journal: 360x800 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "journal: 360x800 Health stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "journal: narrow capture fits viewport",
+      "result": "pass"
+    },
+    {
+      "name": "journal: 360x800 Health at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "journal: mobile menu exposes areas",
+      "result": "pass"
+    },
+    {
+      "name": "journal: 360x800 long area name at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: 360x800 home stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: 360x800 Health stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: narrow capture fits viewport",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: 360x800 Health at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: mobile menu exposes areas",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: 360x800 long area name at 125% text stays in bounds",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: domain shows observation date",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: summary opens source record",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: related item opens",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: closing detail retains domain",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: capture shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: failed save retains draft",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: search shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: retry creates one searchable item",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: triage preserves title",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: edited title survives",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: edited body survives",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: completion exposes reversal",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: reversal restores incomplete state",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: completion changes overview summary",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: Escape closes capture",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: dismissal preserves draft",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: chosen task can be due tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: due today does not include tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "atlas: overdue retains renewal task",
+      "result": "pass"
+    },
+    {
+      "name": "journal: domain shows observation date",
+      "result": "pass"
+    },
+    {
+      "name": "journal: summary opens source record",
+      "result": "pass"
+    },
+    {
+      "name": "journal: related item opens",
+      "result": "pass"
+    },
+    {
+      "name": "journal: closing detail retains domain",
+      "result": "pass"
+    },
+    {
+      "name": "journal: capture shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "journal: failed save retains draft",
+      "result": "pass"
+    },
+    {
+      "name": "journal: search shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "journal: retry creates one searchable item",
+      "result": "pass"
+    },
+    {
+      "name": "journal: triage preserves title",
+      "result": "pass"
+    },
+    {
+      "name": "journal: edited title survives",
+      "result": "pass"
+    },
+    {
+      "name": "journal: edited body survives",
+      "result": "pass"
+    },
+    {
+      "name": "journal: completion exposes reversal",
+      "result": "pass"
+    },
+    {
+      "name": "journal: reversal restores incomplete state",
+      "result": "pass"
+    },
+    {
+      "name": "journal: completion changes overview summary",
+      "result": "pass"
+    },
+    {
+      "name": "journal: Escape closes capture",
+      "result": "pass"
+    },
+    {
+      "name": "journal: dismissal preserves draft",
+      "result": "pass"
+    },
+    {
+      "name": "journal: chosen task can be due tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "journal: due today does not include tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "journal: overdue retains renewal task",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: domain shows observation date",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: summary opens source record",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: related item opens",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: closing detail retains domain",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: capture shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: failed save retains draft",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: search shortcut focuses input",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: retry creates one searchable item",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: triage preserves title",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: edited title survives",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: edited body survives",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: completion exposes reversal",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: reversal restores incomplete state",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: completion changes overview summary",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: Escape closes capture",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: dismissal preserves draft",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: chosen task can be due tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: due today does not include tomorrow",
+      "result": "pass"
+    },
+    {
+      "name": "workspace: overdue retains renewal task",
+      "result": "pass"
+    }
+  ],
+  "layouts": [
+    {
+      "concept": "atlas",
+      "surface": "1440x900 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Life atlas \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    },
+    {
+      "concept": "journal",
+      "surface": "1440x900 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Personal journal \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    },
+    {
+      "concept": "workspace",
+      "surface": "1440x900 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Connected workspace \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 900,
+        "width": 1440
+      }
+    },
+    {
+      "concept": "atlas",
+      "surface": "360x800 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Life atlas \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "atlas",
+      "surface": "360x800 Health",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Life atlas \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "atlas",
+      "surface": "360x800 Health at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Life atlas \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "atlas",
+      "surface": "360x800 long area name at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Life atlas \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "journal",
+      "surface": "360x800 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Personal journal \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "journal",
+      "surface": "360x800 Health",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Personal journal \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "journal",
+      "surface": "360x800 Health at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Personal journal \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "journal",
+      "surface": "360x800 long area name at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Personal journal \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "workspace",
+      "surface": "360x800 home",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Connected workspace \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "workspace",
+      "surface": "360x800 Health",
+      "horizontalOverflow": false,
+      "mainFont": "16px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Connected workspace \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "workspace",
+      "surface": "360x800 Health at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Connected workspace \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    },
+    {
+      "concept": "workspace",
+      "surface": "360x800 long area name at 125% text",
+      "horizontalOverflow": false,
+      "mainFont": "20px",
+      "outOfBounds": [],
+      "title": "TajsOS \u2014 Connected workspace \u00b7 Design study",
+      "unnamedControls": 0,
+      "viewport": {
+        "height": 800,
+        "width": 360
+      }
+    }
+  ],
+  "runtimeWarningsAndErrors": [],
+  "limitations": [
+    "Synthetic data and simulated save failure",
+    "125 percent study text setting, not OS accessibility scaling",
+    "No current native Desktop or Android acceptance",
+    "Authored overview summaries, not general analytics",
+    "No human usability participants"
+  ],
+  "artifactSha256": {
+    "app.js": "b5e277579386306d581c0372921e23a9ebac54776ad13893979808ea7f017d4e",
+    "EVALUATION.md": "a15cb4cd5e1ca90d00519ad3b0547b6a5595fa6ad237112f3684bed2d86ac4f4",
+    "evidence/atlas-capture-failure.jpg": "e3ef67eef8b8aa2fe1708012822d5e30cdec51dca4fe4fc8d41041e2b20d1d45",
+    "evidence/atlas-detail.jpg": "da294f5591afef310bc5853cc87a7fe3698cc000a05643809e9375a948d0652f",
+    "evidence/atlas-health.jpg": "0d5f3194016630aac9c34507a80914d9ed33e0682058f9c17750dc35bd312d0b",
+    "evidence/atlas-home.jpg": "e76bbbd790687593c550f2d0df9ce820ddbfe19130a0d9b0f90c66761a29928b",
+    "evidence/atlas-mobile-capture.jpg": "3c3e1abd492b8788c9d535e0d21d728564e1224c66dda366428f8289414de0da",
+    "evidence/atlas-mobile-health.jpg": "a260aceef46c2b65f9ab4fb084c0b96a430be73e74930a009f35232e3dc09845",
+    "evidence/atlas-mobile-home.jpg": "06aa2003878728bbe0b60c3b03ebb0d4cb9f3e7a8670cc26c06e65fb1cf49648",
+    "evidence/journal-capture-failure.jpg": "e3a6a9e8bfad553db08fc68b78fbcfe9e39376d11403db21953af217315f0c73",
+    "evidence/journal-detail.jpg": "9781dc90b5fe82851fac7d4b22f2eafc8d30d108aa43bbd3d7382f08d97c1f0a",
+    "evidence/journal-health.jpg": "ac1892ddd5afc7ee97951418fa810b9e3bc42dec77ad7f16eb731e79fe6f5d0e",
+    "evidence/journal-home.jpg": "c0b6cc02e40efae9891082d05b033a9a6459ea2e0f3495cfdd6a8cc34879d123",
+    "evidence/journal-mobile-capture.jpg": "3f8776ee31ebc2e60c755f5759a5028813da96606d06c2fcac01c6e30c439fb3",
+    "evidence/journal-mobile-health.jpg": "14e68d9ef695296ceb6f23208fd78f2160189d154df90f0f495b126304e2a014",
+    "evidence/journal-mobile-home.jpg": "10afabc23bd2b11abd11b326176f13554d74f615902e256a1908bca2cb9d6fd9",
+    "evidence/workspace-capture-failure.jpg": "fc3ba62604e397b981f25f6e8114dba15a5c72fb29323fcd716998fa2af71237",
+    "evidence/workspace-detail.jpg": "bf28332a0a3b88281894e9fa8e0dee4f083e8ad13ac8250f667f53f94a7ef229",
+    "evidence/workspace-health.jpg": "85974fcb454e15107048c84e83ede85ac5c12a9c8a8230c381b182a955eb0e54",
+    "evidence/workspace-home.jpg": "5235b9b4c6d9ea508938b783c2ab5a6b1c36f97be4dc40b68ab5e503ad4bfd8c",
+    "evidence/workspace-mobile-capture.jpg": "4128422b1188f072a28c41f5f93588881045e0c932474086368c1e52352200ad",
+    "evidence/workspace-mobile-health.jpg": "3eb0e9ae7adf4e2b2d5c41f027598a7169b842d8974ade49f9bfde9abf1c2e15",
+    "evidence/workspace-mobile-home.jpg": "a21e30ff826a54bb4f0baf63d266de67b27486173426e374938bdca1368b0aad",
+    "fixtures.js": "cd14de4f2e96bc32b0cc1f12a05b2086049084eb2959116c2af14173b149bcce",
+    "IMPLEMENTATION-BRIEF.md": "bc7a369eeed0a99b3f55a66c9a2ea020912bcc6e6a56b9d839bd9c7a14215a63",
+    "index.html": "7f0476a1b348768301c077e02db4562359f28ab467118b933473b1263797c206",
+    "README.md": "16b85423361bff65244c04e9371c3af8df9da3162e0f06bd37000eeea905096b",
+    "styles.css": "bfb0f8fcd86d8236a2719017b6633e50c9468d1eff4e274f8487a13c080ac382",
+    "validate-browser.mjs": "689337e1917e00fd08ca064c3a37279592e482187a9da6b2ddd9a20528e1b1a9"
+  },
+  "hashConvention": "SHA-256; UTF-8 text normalized to LF; images use original bytes"
+}

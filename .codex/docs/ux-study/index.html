@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TajsOS — Life atlas · Design study</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="fixtures.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-concept="atlas">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="study-bar" aria-label="Design study controls">
+    <span class="study-label"><span class="sample-dot"></span>Design study <span class="study-note">Sample data only</span></span>
+    <nav class="concepts" aria-label="Design concept">
+      <button data-concept="atlas" aria-pressed="true">Life atlas</button>
+      <button data-concept="journal" aria-pressed="false">Personal journal</button>
+      <button data-concept="workspace" aria-pressed="false">Connected workspace</button>
+    </nav>
+    <button class="study-help" data-action="walkthrough">Walkthrough</button>
+  </div>
+  <div id="app"></div>
+  <dialog id="capture" aria-labelledby="capture-title"></dialog>
+  <dialog id="item-detail" aria-labelledby="detail-title"></dialog>
+  <dialog id="guide" aria-labelledby="guide-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

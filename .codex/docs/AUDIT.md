@@ -2,6 +2,47 @@
 
 Reviewed **16 October 2026**, on `dev` at `92b90a607336d07857c3fc2f6e1ed061658aceee`.
 
+## Whole-life UX review — 22 October 2026
+
+Current-source review at **`973cb021`**. The owner prioritized **Desktop**, an overview of **the state of their life**, and exploration of **a full redesign/new visual identity**. The [interactive study](ux-study/README.md), [evaluation](ux-study/EVALUATION.md), and [production implementation brief](ux-study/IMPLEMENTATION-BRIEF.md) implement that discovery scope. They are isolated design artifacts, not a new website target or a production UI replacement. No app storage, public API, mode default, customization or design token changed.
+
+This section adds **F36–F38** and extends **F15/F19**. It does not reopen repaired mechanisms merely because their broader acceptance remains incomplete. October 13 screenshots were used only as historical visual evidence; current source was inspected separately. Browser-prototype interaction evidence is not native Desktop/Android acceptance, database durability proof or human usability research.
+
+### F36 — P1: Capture discards its draft before persistence acknowledges success
+
+**Source verified; production fix open.** `CaptureSheet.kt:132` owns text in local composition state. Both its IME and Save handlers invoke a `Unit` callback, then clear the text for multi-capture or dismiss the sheet (`:266–281`, `:598–613`). `App.kt:811–830,853–900` forwards to asynchronous ViewModel creation commands. `MainViewModel.kt:1199–1215` launches Inbox persistence without returning a result to the form. Project/Area creation delegates to the same fire-and-forget Node command path. Failure cannot be reflected in that dismissed draft; the UI acknowledges submission rather than a completed write. This review did not inject a failure into the live production database.
+
+**Repair:** awaited capture result plus root-owned draft/submission state, pending protection and retry. Preserve all structured fields and multi-capture behavior. Existing `addNodeForResult` omits several fields from the ordinary add command, so substituting it unchanged is not a complete fix. See the implementation brief for the interface/acceptance contract. This is a new acknowledgement defect associated with F13, not a reason to remove direct structured creation.
+
+### F37 — P2: Today surfaces have different membership and incomplete time invalidation
+
+**Source verified; production fix open.** The root Today screen renders `todayNodes.take(3)` without an all-items affordance (`TodayDashboardBlocks.kt:81`). Its data is date-specific active pins from `Daos.kt:24–32`. Tasks → Today instead renders incomplete tasks in overdue, next-24-hour and pinned sections; each section takes eight (`TasksTodayView.kt:60–69,158`). A date tomorrow morning can enter its due-soon section even though it is not due on today's calendar date. The different sets are real, but their presentation under the same Today label is an ambiguity, not evidence that explicit pin selection itself is wrong.
+
+The overdue/due-soon calculations use `remember(tasks)` while capturing `now`. They do not invalidate when time advances without a changed task list. **F28's fixed repository date-pin invalidation stays resolved**; this is a separate presentation bucket problem.
+
+**Repair:** distinguish Chosen for today, Due today and Overdue; use current local day/time inputs; preserve pin order and make capped previews explicit with complete-list access. Test fixed-clock rollover, tomorrow within 24 hours, unchanged subscriptions, more than three selected items and date-only limitations under F06. Do not silently change schedule authority or recurrence semantics.
+
+### F38 — P2: Finance lens insights use global maintenance aggregates
+
+**Source verified; production fix open.** `FinanceDashboardBlocks.kt:220–245` collects `viewModel.maintenanceSnapshot` for its “LENS INSIGHTS” block and displays its global overdue warning, break-risk count and admin-debt percentage. `MainViewModel.kt:264–267` builds that snapshot from all active Nodes. The Finance queue's domain filtering is not applied to those aggregates. Unrelated-domain maintenance can therefore influence information presented inside the Finance lens.
+
+**Repair:** calculate domain-specific indicators from the same effective-membership-filtered input as the Finance queue, or explicitly label a deliberately global signal. Keep D05's shared explicit-assignment precedence. F16's removal of invented money/confidence and fake Finance actions remains resolved; F38 concerns aggregate scope, not currency storage.
+
+### F19 — additional verified interaction and status gaps
+
+- **Health summaries are not actionable:** `HealthDashboardBlocks.kt:95–111` maps overdue/actions/knowledge entries to strings, and the latter lists take eight. `OperationsScreenCommon.kt:73–101` renders those strings as plain `Text` with no identity/callback. The separate maintenance queue does have clickable rows; this finding applies to the title-only sections, not the entire Health screen. Retain IDs/kinds, provide canonical navigation and a full-list path.
+- **Track claims nonexistent UI state:** `TrackDashboardBlocks.kt:194–228` always renders `track_sync_in_progress` and `track_active` inside a card with an empty click callback. Its `context` supplies no sync state, and the `track_bio` block is included in the active layout. Remove the claim/dead affordance until it has a real source; do not invent a sync implementation to justify the label.
+- **The desktop capture hint has no implementation:** `DashboardScreen.kt:349` displays the `dash_placeholder_capture_shortcut` resource, “CMD + K to capture anything...”. A production-source scan found no corresponding key handler. Implement shell-owned platform-correct shortcuts or remove the hint. This is source evidence; physical-key behavior in the native app was not exercised here.
+- **Empty states do not consistently help users continue:** root Today uses `EmptyState(message=...)` with no action; its resources say “NO PAYLOAD DETECTED // TODAY IS EMPTY”. The shared default secondary text is “SYSTEM READY”. Provide a relevant action and plain-language state rather than making an empty collection look like an operational error.
+
+### F15 — whole-life overview experiment and visual findings
+
+Navigation currently groups Briefing, Dashboard, Today, Tasks and numerous specialist destinations; desktop Dashboard defaults populate two independently scrolling columns. These facts motivate investigation, not automatic feature deletion. Area stress load (`MainSnapshotCalculators.kt:533–541`) and maintenance admin debt (`:881–887`) are weighted counts clamped to 0–100. The inspected UI does not explain that basis when showing percentages. They are not validated measures of life balance or wellbeing.
+
+The new study compares a continuous area ledger, a linked daily journal, and a dense workspace using the same fictional records. It foregrounds observation dates, unknown data and direct source access. **Recommendation:** Life atlas with the workspace-style desktop inspector, subject to owner selection and native task evaluation. D19 still protects existing customization and requires safe enrollment before adopting any new default. This pass does not implement that cohort or adoption.
+
+**Validation and evidence:** see the executable browser scenarios and screenshots under `ux-study/`, with the exact assertion/layout results in `ux-study/evidence/validation.json`. Source syntax, local links and Git whitespace are checked for the study. No production Gradle suite or native app interaction was rerun because no production source changed. Physical Android/Desktop, screen-reader, human task-time/confusion and populated-profile acceptance remain open. The repaired prototype behaviors do not close F36–F38 in the production ledger.
+
 ## Refined contracts and ownership review
 
 The owner's refined D04/D06/D07/D10/D02/D13/D19 constraints supersede the earlier implementation
