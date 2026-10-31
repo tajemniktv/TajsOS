@@ -8,6 +8,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -16,6 +17,8 @@ import kotlin.test.assertFalse
 import kotlin.time.Instant
 
 class CalendarManagerTest {
+    private val clients = mutableListOf<HttpClient>()
+    @AfterTest fun closeClients() { clients.forEach { it.close() }; clients.clear() }
     @Test
     fun failedRefreshesPreserveCachedEventsAndLastSuccess() = runTest {
         val provider = CalendarProviderEntity(
@@ -160,7 +163,6 @@ class CalendarManagerTest {
         medicationDao = fakeMedicationDao
     )
 
-
     @Test
     fun syncAll_withFakeProvider_deduplicatesByExternalIdAndFallsBackToTitleStartAt() = runTest {
         val providerEntity = CalendarProviderEntity(
@@ -184,7 +186,7 @@ class CalendarManagerTest {
         }
 
         val mockEngine = MockEngine { respond("", HttpStatusCode.OK) }
-        val httpClient = HttpClient(mockEngine)
+        val httpClient = HttpClient(mockEngine).also { clients += it }
         val manager = CalendarManager(repository, httpClient, listOf(fakeProvider))
 
         manager.syncAll()
@@ -217,7 +219,7 @@ class CalendarManagerTest {
         }
 
         val mockEngine = MockEngine { respond("", HttpStatusCode.OK) }
-        val httpClient = HttpClient(mockEngine)
+        val httpClient = HttpClient(mockEngine).also { clients += it }
         val manager = CalendarManager(repository, httpClient, listOf(fakeProvider))
 
         manager.syncAll()
@@ -228,108 +230,6 @@ class CalendarManagerTest {
 
         val updatedProvider = fakeCalendarProviderDao.providers.first()
         assertNotNull(updatedProvider.lastSyncedAt)
-    }
-
-    @Test
-    fun syncAll_withEnabledIcsProvider_fetchesAndSavesEvents() = runTest {
-        fakeCalendarProviderDao.providers.add(
-            CalendarProviderEntity(
-                id = 1,
-                name = "Test ICS",
-                type = "ICS",
-                url = "https://example.com/calendar.ics",
-                isEnabled = true,
-                color = 0xFF0000
-            )
-        )
-
-        // Output an event for every month in 2020 to 2030 to guarantee it falls in the +/- window
-        var icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\n"
-        for (year in 2020..2030) {
-            for (month in 1..12) {
-                val m = month.toString().padStart(2, '0')
-                icsContent += "BEGIN:VEVENT\n"
-                icsContent += "UID:event_${year}_${month}@example.com\n"
-                icsContent += "SUMMARY:Test Event ${year}_${month}\n"
-                icsContent += "DTSTART:${year}${m}10T100000Z\n"
-                icsContent += "DTEND:${year}${m}10T110000Z\n"
-                icsContent += "END:VEVENT\n"
-            }
-        }
-        icsContent += "END:VCALENDAR"
-
-        val mockEngine = MockEngine { request ->
-            respond(
-                content = icsContent,
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "text/calendar")
-            )
-        }
-        val httpClient = HttpClient(mockEngine)
-
-        val manager = CalendarManager(repository, httpClient)
-        manager.syncAll()
-
-        val events = fakeCalendarEventDao.events
-        assertTrue(events.isNotEmpty(), "Should have saved at least one event that fell into the time window")
-
-        val provider = fakeCalendarProviderDao.providers.first()
-        assertNotNull(provider.lastSyncedAt)
-    }
-
-    @Test
-    fun syncAll_deduplicatesEventsByExternalId() = runTest {
-        fakeCalendarProviderDao.providers.add(
-            CalendarProviderEntity(
-                id = 1,
-                name = "Test ICS Duplicate",
-                type = "ICS",
-                url = "https://example.com/calendar.ics",
-                isEnabled = true,
-                color = 0xFF0000
-            )
-        )
-
-        var icsContent = "BEGIN:VCALENDAR\nVERSION:2.0\n"
-        for (year in 2020..2030) {
-            for (month in 1..12) {
-                val m = month.toString().padStart(2, '0')
-                // Two events with the SAME UID
-                icsContent += "BEGIN:VEVENT\n"
-                icsContent += "UID:duplicate_${year}_${month}@example.com\n"
-                icsContent += "SUMMARY:First Duplicate\n"
-                icsContent += "DTSTART:${year}${m}10T100000Z\n"
-                icsContent += "DTEND:${year}${m}10T110000Z\n"
-                icsContent += "END:VEVENT\n"
-
-                icsContent += "BEGIN:VEVENT\n"
-                icsContent += "UID:duplicate_${year}_${month}@example.com\n"
-                icsContent += "SUMMARY:Second Duplicate\n"
-                icsContent += "DTSTART:${year}${m}10T100000Z\n"
-                icsContent += "DTEND:${year}${m}10T110000Z\n"
-                icsContent += "END:VEVENT\n"
-            }
-        }
-        icsContent += "END:VCALENDAR"
-
-        val mockEngine = MockEngine { request ->
-            respond(
-                content = icsContent,
-                status = HttpStatusCode.OK,
-                headers = headersOf(HttpHeaders.ContentType, "text/calendar")
-            )
-        }
-        val httpClient = HttpClient(mockEngine)
-
-        val manager = CalendarManager(repository, httpClient)
-        manager.syncAll()
-
-        val events = fakeCalendarEventDao.events
-        assertTrue(events.isNotEmpty(), "Should have saved at least one event")
-
-        // Group by external ID, every group should have size 1
-        val duplicates = events.groupingBy { it.externalId }.eachCount().filter { it.value > 1 }
-        assertTrue(duplicates.isEmpty(), "Should deduplicate events to a single event per externalId")
     }
 
     @Test
@@ -353,12 +253,31 @@ class CalendarManagerTest {
                 status = HttpStatusCode.OK
             )
         }
-        val httpClient = HttpClient(mockEngine)
+        val httpClient = HttpClient(mockEngine).also { clients += it }
 
         val manager = CalendarManager(repository, httpClient)
         manager.syncAll()
 
         assertFalse(engineCalled, "Should not make HTTP requests for disabled providers")
         assertEquals(0, fakeCalendarEventDao.events.size)
+    }
+
+    @Test fun fixedWindowImportsExactEventsAndDeduplicatesByUid() = runTest {
+        val now = Instant.parse("2026-10-31T12:00:00Z")
+        fakeCalendarProviderDao.providers.add(CalendarProviderEntity(id = 1, name = "ICS", type = "ICS", url = "https://example.com/calendar.ics"))
+        val ics = "BEGIN:VCALENDAR\nVERSION:2.0\n" + listOf(
+            Triple("duplicate", "First wins", "20261031T100000Z"),
+            Triple("duplicate", "Duplicate", "20261031T100000Z"),
+            Triple("inside", "Another event", "20261101T100000Z"),
+            Triple("outside", "Too old", "20200101T100000Z"),
+        ).joinToString("") { (uid, title, date) -> "BEGIN:VEVENT\nUID:$uid\nSUMMARY:$title\nDTSTART:$date\nEND:VEVENT\n" } + "END:VCALENDAR"
+        val client = HttpClient(MockEngine { respond(ics, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/calendar")) })
+        try {
+            CalendarManager(repository, client, currentInstant = { now }).syncAll()
+            assertEquals(listOf("duplicate", "inside"), fakeCalendarEventDao.events.map { it.externalId })
+            assertEquals(listOf("First wins", "Another event"), fakeCalendarEventDao.events.map { it.title })
+            assertEquals(Instant.parse("2026-10-31T10:00:00Z").toEpochMilliseconds(), fakeCalendarEventDao.events.first().startAt)
+            assertEquals(now.toEpochMilliseconds(), fakeCalendarProviderDao.providers.single().lastSyncedAt)
+        } finally { client.close() }
     }
 }

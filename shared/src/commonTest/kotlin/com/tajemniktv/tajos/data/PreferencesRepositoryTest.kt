@@ -66,8 +66,6 @@ class PreferencesRepositoryTest {
         kotlin.test.assertTrue(exceptionThrown, "Expected IOException to be thrown")
     }
 
-
-
     private class FakeDataStore : DataStore<Preferences> {
         private val _data = MutableStateFlow(emptyPreferences())
         override val data: Flow<Preferences> = _data
@@ -76,16 +74,6 @@ class PreferencesRepositoryTest {
             val newData = transform(_data.value)
             _data.value = newData
             return newData
-        }
-    }
-
-    @Test
-    fun sidebarMode_defaultsToExpanded() = runTest {
-        val dataStore = FakeDataStore()
-        val repository = PreferencesRepository(dataStore)
-
-        repository.sidebarMode.test {
-            assertEquals(SidebarMode.EXPANDED, awaitItem())
         }
     }
 
@@ -118,16 +106,6 @@ class PreferencesRepositoryTest {
                 prefs[sidebarModeKey] = "INVALID_VALUE"
             }
             assertEquals(SidebarMode.EXPANDED, awaitItem())
-        }
-    }
-
-    @Test
-    fun desktopWindowStartupMode_defaultsToRestoreLast() = runTest {
-        val dataStore = FakeDataStore()
-        val repository = PreferencesRepository(dataStore)
-
-        repository.desktopWindowStartupMode.test {
-            assertEquals(DesktopWindowStartupMode.RESTORE_LAST, awaitItem())
         }
     }
 
@@ -181,7 +159,6 @@ class PreferencesRepositoryTest {
             assertEquals(true, error is IllegalStateException)
         }
     }
-
 
     @Test
     fun isBiometricEnabled_returnsCorrectValue() = runTest {
@@ -366,4 +343,15 @@ class PreferencesRepositoryTest {
         assertEquals(AppPack.defaultFreePackKeys, result.enabledPackKeys)
     }
 
+    @Test
+    fun storedSidebarNamesDecodeWithoutDependingOnEnumGeneratedNames() = runTest {
+        val store = FakeDataStore()
+        val repo = PreferencesRepository(store)
+        val key = stringPreferencesKey("sidebar_mode")
+        for ((stored, expected) in listOf("EXPANDED" to SidebarMode.EXPANDED,
+            "COLLAPSED" to SidebarMode.COLLAPSED, "HOVER_EXPAND" to SidebarMode.HOVER_EXPAND)) {
+            store.edit { it[key] = stored }
+            assertEquals(expected, repo.sidebarMode.first(), stored)
+        }
+    }
 }

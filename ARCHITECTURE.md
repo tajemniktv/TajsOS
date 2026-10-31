@@ -221,6 +221,7 @@ These directions guide incremental work; they do not describe every current quer
   direct/self-hosted sync. Cover reasonably portable data, attachments, and meaningful preferences.
   Managed hosting and collaboration come later. Final encryption/key-recovery architecture is
   undecided; E2EE is not a current guarantee. The experimental server is not production-ready sync.
+  Its current sync working set is in memory and belongs to one installed application instance.
 
 The accepted decision registry and outstanding implementation choices are in
 [the audit decision record](.codex/docs/AUDIT-DECISIONS.md).

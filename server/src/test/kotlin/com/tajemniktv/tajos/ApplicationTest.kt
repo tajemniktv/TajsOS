@@ -161,17 +161,15 @@ class ApplicationTest {
         application {
             module()
         }
-        val response =
-            client.post("/sync") {
+        for (payload in listOf("""{"malformed":"json"}""", "not-a-json-object-at-all")) {
+            val response = client.post("/sync") {
                 header(io.ktor.http.HttpHeaders.Authorization, "Bearer default-dev-token")
-
                 contentType(ContentType.Application.Json)
-                setBody("{\"malformed\": \"json\"}")
+                setBody(payload)
             }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        val bodyText = response.bodyAsText()
-        assertTrue(bodyText.contains("Invalid sync request payload"))
+            assertEquals(HttpStatusCode.BadRequest, response.status)
+            assertTrue(response.bodyAsText().contains("Invalid sync request payload"))
+        }
     }
 
     @Test
@@ -270,38 +268,27 @@ class ApplicationTest {
         assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
     }
 
-    @Test
-    fun testSyncEndpoint_GenericException(): TestResult = testApplication {
-        environment {
-            config = io.ktor.server.config.MapApplicationConfig(
-                "TAJSOS_SYNC_TOKEN" to "default-dev-token",
-                "ktor.application.version" to "1.0.0"
-            )
-        }
-        application {
-            module()
-        }
-        val clientWithNegotiation =
-            createClient {
-                install(ContentNegotiation) {
-                    json(
-                        Json {
-                            ignoreUnknownKeys = true
-                        }
-                    )
-                }
+    @Test fun syncStorageIsIsolatedBetweenApplicationInstances() {
+        testApplication {
+            environment { config = io.ktor.server.config.MapApplicationConfig("TAJSOS_SYNC_TOKEN" to "default-dev-token") }
+            application { module() }
+            val response = client.post("/sync") {
+                header(io.ktor.http.HttpHeaders.Authorization, "Bearer default-dev-token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"lastSyncTime":0,"items":[{"id":"isolated-app-item","entityType":"task","payload":"{}","updatedAt":100}]}""")
             }
-
-        // We can trigger an error by sending completely invalid content for JSON serialization
-        val response = clientWithNegotiation.post("/sync") {
-            header(io.ktor.http.HttpHeaders.Authorization, "Bearer default-dev-token")
-            contentType(ContentType.Application.Json)
-            setBody("not-a-json-object-at-all")
+            assertEquals(HttpStatusCode.OK, response.status)
         }
-
-        assertEquals(HttpStatusCode.BadRequest, response.status)
-        val bodyText = response.bodyAsText()
-        assertTrue(bodyText.contains("Invalid sync request payload"))
+        testApplication {
+            environment { config = io.ktor.server.config.MapApplicationConfig("TAJSOS_SYNC_TOKEN" to "default-dev-token") }
+            application { module() }
+            val response = client.post("/sync") {
+                header(io.ktor.http.HttpHeaders.Authorization, "Bearer default-dev-token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"lastSyncTime":0,"items":[]}""")
+            }
+            assertEquals(HttpStatusCode.OK, response.status)
+            assertTrue(Json.decodeFromString<SyncResponse>(response.bodyAsText()).items.isEmpty())
+        }
     }
-
 }

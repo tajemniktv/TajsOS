@@ -14,6 +14,7 @@ import com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** Cached regex for replacing non-alphanumeric characters with spaces to prevent recompilation. */
 private val nonAlphaNumericRegex = Regex("[^a-z0-9]+")
@@ -147,11 +148,12 @@ fun protocolChecklistProgress(content: String): Pair<Int, Int> {
 fun suggestPlaybookLabel(
     mode: ModeEntity?,
     entries: List<TrackEntryEntity>,
+    now: Instant = Clock.System.now(),
+    zone: TimeZone = TimeZone.currentSystemDefault(),
 ): String? {
     val today =
-        Clock.System
-            .now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
+        now
+            .toLocalDateTime(zone)
             .date
             .toString()
     val latest = entries.filter { it.date == today }.maxByOrNull { it.createdAt }
@@ -177,8 +179,12 @@ fun suggestPlaybookLabel(
  * @param templates A list of available [TransitionProtocolTemplate] blueprints.
  * @return The label of the recommended protocol, or null if none match the time criteria.
  */
-fun recommendProtocolLabel(templates: List<TransitionProtocolTemplate>): String? {
-    val localNow = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+fun recommendProtocolLabel(
+    templates: List<TransitionProtocolTemplate>,
+    now: Instant = Clock.System.now(),
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): String? {
+    val localNow = now.toLocalDateTime(zone)
     val key =
         when (localNow.hour)
         {

@@ -186,6 +186,18 @@ Useful verification examples:
 - reproduction steps before/after
 - unit tests added for logic changes
 
+### Test design
+
+Exercise the production owner of the behavior, with independent expected values. A copy of an
+algorithm inside a test does not protect the application when that algorithm changes.
+
+- Use fakes for orchestration and real Room for SQL, ordering, rollback and live invalidation.
+  Keep separate tests when they protect different boundaries.
+- Prefer explicit time/zone inputs and bounded fixtures. Consolidate repeated setup or overlapping
+  cases when that improves clarity; label table cases so failures identify the input.
+- Own and close clients, databases, ViewModels and coroutine scopes. Keep performance experiments
+  out of correctness checks unless they exercise real production code and have a meaningful contract.
+
 ### Code Coverage
 
 TajsOS uses [Kover](https://github.com/Kotlin/kotlinx-kover) for code coverage. Coverage is

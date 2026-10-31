@@ -160,8 +160,10 @@ fun buildCalendarEntries(
  * @param list The raw list of active and historic nodes to categorize.
  * @return A structured [NodeCategorization] splitting the nodes into logical buckets (inbox, tasks, knowledge, etc.).
  */
-fun categorizeNodes(list: List<NodeWithPin>): NodeCategorization {
-    val now = Clock.System.now().toEpochMilliseconds()
+fun categorizeNodes(
+    list: List<NodeWithPin>,
+    now: Long = Clock.System.now().toEpochMilliseconds(),
+): NodeCategorization {
     val inbox = mutableListOf<NodeWithPin>()
     val archived = mutableListOf<NodeWithPin>()
     val reminders = mutableListOf<NodeEntity>()

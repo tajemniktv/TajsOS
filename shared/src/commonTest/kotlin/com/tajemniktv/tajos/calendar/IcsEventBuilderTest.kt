@@ -122,20 +122,6 @@ class IcsEventBuilderTest {
     }
 
     @Test
-    fun testBuildMissingDtStart() {
-        val builder = IcsEventBuilder()
-        builder.processLine("SUMMARY:Missing start")
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testBuildInvalidDtStartReturnsNull() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART:123") // Too short, parseDate will return null
-        assertNull(builder.build(1L))
-    }
-
-    @Test
     fun testBuildMissingDtEndFallsBackToDtStart() {
         val builder = IcsEventBuilder()
         builder.processLine("DTSTART:20231024") // All day
@@ -154,45 +140,20 @@ class IcsEventBuilderTest {
         assertEquals(event.startAt, event.endAt)
     }
 
-    @Test
-    fun testParseDateReturnsNullOnException() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART:20231024T") // length < 15, parseIsoDate throws IllegalArgumentException
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testParseDateInvalidAllDayDateContent() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART;VALUE=DATE:2023102A")
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testParseDateInvalidAllDayDateValue() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART;VALUE=DATE:20231324")
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testParseDateInvalidIsoDateContent() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART:20231024T250000Z")
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testParseDateInvalidIsoDateLength() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART:20231024T10000")
-        assertNull(builder.build(1L))
-    }
-
-    @Test
-    fun testParseDateInvalidLengthNoT() {
-        val builder = IcsEventBuilder()
-        builder.processLine("DTSTART:2023102")
-        assertNull(builder.build(1L))
+    @Test fun missingAndMalformedStartDatesDoNotBuildEvents() {
+        for (line in listOf(
+            "SUMMARY:Missing start",
+            "DTSTART:123",
+            "DTSTART:20231024T",
+            "DTSTART;VALUE=DATE:2023102A",
+            "DTSTART;VALUE=DATE:20231324",
+            "DTSTART:20231024T250000Z",
+            "DTSTART:20231024T10000",
+            "DTSTART:2023102"
+        )) {
+            val builder = IcsEventBuilder()
+            builder.processLine(line)
+            assertNull(builder.build(1L), line)
+        }
     }
 }

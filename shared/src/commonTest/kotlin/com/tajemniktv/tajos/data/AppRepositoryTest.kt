@@ -431,56 +431,6 @@ class AppRepositoryTest {
         }
 
     @Test
-    fun testGetTodayNodes_filtersActiveNodes(): TestResult =
-        runTest {
-            val date =
-                kotlin.time.Clock.System
-                    .now()
-                    .toLocalDateTime(TimeZone.currentSystemDefault())
-                    .date
-                    .toString()
-            val activeId =
-                fakeNodeDao.insertNode(
-                    NodeEntity(
-                        type = "task",
-                        title = "Active",
-                    ),
-                )
-            val doneId =
-                fakeNodeDao.insertNode(NodeEntity(type = "task", title = "Done", status = "done"))
-
-            fakeNodeDao.pinToToday(TodayPinEntity(nodeId = activeId, date = date, position = 0))
-            fakeNodeDao.pinToToday(TodayPinEntity(nodeId = doneId, date = date, position = 0))
-
-            val todayNodes = repository.getTodayNodes().first()
-            assertEquals(1, todayNodes.size)
-            assertEquals(activeId, todayNodes[0].id)
-        }
-
-    @Test
-    fun testGetNodesByType_filtersOutArchived(): TestResult =
-        runTest {
-            val activeId =
-                fakeNodeDao.insertNode(
-                    NodeEntity(
-                        type = "note",
-                        title = "Active Note",
-                    ),
-                )
-            fakeNodeDao.insertNode(
-                NodeEntity(
-                    type = "note",
-                    title = "Archived Note",
-                    status = "archived",
-                ),
-            )
-
-            val noteNodes = repository.getNodesByType("note").first()
-            assertEquals(1, noteNodes.size)
-            assertEquals(activeId, noteNodes[0].id)
-        }
-
-    @Test
     fun testPinToToday_addsPin(): TestResult =
         runTest {
             val nodeId =

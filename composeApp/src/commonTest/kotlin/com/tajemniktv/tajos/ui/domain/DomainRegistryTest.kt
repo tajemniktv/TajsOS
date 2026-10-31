@@ -5,7 +5,6 @@
 package com.tajemniktv.tajos.ui.domain
 
 import com.tajemniktv.tajos.domain.DomainKind
-import com.tajemniktv.tajos.ui.Screen
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -33,8 +32,7 @@ class DomainRegistryTest {
     }
 
     @Test
-    fun areasRemainGeneric_navigationStillUsesAreaDetail() {
-        assertEquals("area/{areaId}", Screen.AreaDetail.route)
+    fun registeredDomainResolvesByItsRoute() {
         assertNotNull(DomainRegistry.byRoute("education"))
     }
 }

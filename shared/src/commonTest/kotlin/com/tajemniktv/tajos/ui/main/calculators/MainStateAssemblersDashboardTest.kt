@@ -32,7 +32,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.assertNull
-import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
@@ -68,35 +67,14 @@ class MainStateAssemblersDashboardTest {
         updatedAt = 0L
     )
 
-
     private fun generateNodes(count: Int, type: String, applyExtra: (NodeEntity) -> NodeEntity = { it }): List<NodeWithPin> {
         return (1..count).map {
             createTestNodeWithPin(applyExtra(defaultNode(it.toLong(), type, "active")))
         }
     }
 
-    private fun createRepo(): AppRepository {
-        return AppRepository(
-            nodeDao = FakeNodeDao(),
-            focusSessionDao = FakeFocusSessionDao(),
-            trackDao = FakeTrackDao(),
-            relationDao = FakeRelationDao(),
-            tagDao = FakeTagDao(),
-            eventLogDao = FakeEventLogDao(),
-            attachmentDao = FakeAttachmentDao(),
-            templateDao = FakeTemplateDao(),
-            protocolDao = FakeProtocolDao(),
-            userDao = FakeUserDao(),
-            modeDao = FakeModeDao(),
-            medicationDao = FakeMedicationDao(),
-            decisionDao = FakeDecisionDao(),
-            nodeSnapshotDao = FakeNodeSnapshotDao(),
-            reviewDao = FakeReviewDao(),
-            calendarProviderDao = FakeCalendarProviderDao(),
-            calendarEventDao = FakeCalendarEventDao()
-        )
-    }
-
+    private fun createRepo(): AppRepository = com.tajemniktv.tajos.ui.main.actions.buildTestRepository()
+    private val fixedNow = Instant.parse("2026-10-13T12:00:00Z").toEpochMilliseconds()
 
     private suspend fun assembleState(
         repo: AppRepository,
@@ -108,7 +86,7 @@ class MainStateAssemblersDashboardTest {
         modesList = mode?.let { listOf(it) } ?: emptyList(),
         activeId = mode?.id,
         areasList = emptyList(),
-        packs = PackRegistry(emptySet(), emptySet())
+        packs = PackRegistry(emptySet(), emptySet()), now = fixedNow, zone = TimeZone.UTC, random = Random(42),
     )
 
     @Test
@@ -198,7 +176,7 @@ class MainStateAssemblersDashboardTest {
     @Test
     fun `buildDashboardUIState open loops calculations`() = runTest {
         val repo = createRepo()
-        val now = Clock.System.now().toEpochMilliseconds()
+        val now = fixedNow
 
         val nodes = generateNodes(12, "open_loop") { it.copy(createdAt = now - 10000) }
 
@@ -212,7 +190,7 @@ class MainStateAssemblersDashboardTest {
     @Test
     fun `buildDashboardUIState stale tasks calculation`() = runTest {
         val repo = createRepo()
-        val now = Clock.System.now().toEpochMilliseconds()
+        val now = fixedNow
 
         val staleTime = now - (30 * 24 * 60 * 60 * 1000L)
         val activeRecentTask = createTestNodeWithPin(defaultNode(1, "task", "active").copy(updatedAt = now))
@@ -303,12 +281,13 @@ class MainStateAssemblersDashboardTest {
             deviceContext = "on_campus" // Matches else priority key
         ))
 
-        val nodes = listOf(contextNode)
+        val otherContext = createTestNodeWithPin(defaultNode(2, "task").copy(locationContext = "at_home"))
+        val nodes = listOf(otherContext, contextNode)
 
         val state = assembleState(repo, nodes)
 
-        assertNotNull(state.suggestedContextKey)
-        assertEquals(1, state.suggestedContextTasks.size)
+        assertEquals("on_campus", state.suggestedContextKey)
+        assertEquals(listOf(1L), state.suggestedContextTasks.map { it.node.id })
     }
 
     @Test
@@ -321,17 +300,19 @@ class MainStateAssemblersDashboardTest {
             tags = listOf(com.tajemniktv.tajos.data.TagEntity(id = 1L, name = "foundational", normalizedName = "foundational", color = null))
         )
 
-        val nodes = listOf(noteWithPin)
+        val untaggedNote = createTestNodeWithPin(defaultNode(2, "note"))
+        val taggedTask = noteWithPin.copy(node = defaultNode(3, "task"))
+        val nodes = listOf(untaggedNote, taggedTask, noteWithPin)
 
         val state = assembleState(repo, nodes)
 
-        assertEquals(1, state.foundationalNotes.size)
+        assertEquals(listOf(1L), state.foundationalNotes.map { it.node.id })
     }
 
     @Test
-    fun `buildDashboardUIState missing coverage for various nodes`() = runTest {
+    fun `dashboardListsSelectTheirExpectedSourceItems`() = runTest {
         val repo = createRepo()
-        val now = Clock.System.now().toEpochMilliseconds()
+        val now = fixedNow
 
         // Critical project
         val projectNodeBase = defaultNode(100, "project", "active")
@@ -375,9 +356,9 @@ class MainStateAssemblersDashboardTest {
 
         val state = assembleState(repo, nodes)
 
-        assertEquals(1, state.criticalProjects.size)
-        assertEquals(1, state.archivedThisWeek.size)
-        assertEquals(1, state.unresolvedBureaucracy.size)
-        assertEquals(1, state.tinyVictories.size)
+        assertEquals(listOf(100L), state.criticalProjects.map { it.id })
+        assertEquals(listOf(103L), state.archivedThisWeek.map { it.node.id })
+        assertEquals(listOf(104L), state.unresolvedBureaucracy.map { it.node.id })
+        assertEquals(listOf(105L), state.tinyVictories.map { it.node.id })
     }
 }

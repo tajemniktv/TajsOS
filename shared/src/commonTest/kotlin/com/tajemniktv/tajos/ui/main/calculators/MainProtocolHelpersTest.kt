@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
 
-import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import com.tajemniktv.tajos.data.ModeEntity
 import com.tajemniktv.tajos.data.TrackEntryEntity
 
@@ -142,97 +141,38 @@ class MainProtocolHelpersTest {
         assertEquals(expected, content)
     }
 
-    @Test
-    fun testSuggestPlaybookLabel() {
-        val today =
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-                .toString()
-
-        // High anxiety
-        val highAnxiety = TrackEntryEntity(id = 1, date = today, anxietyScore = 4, energyScore = 5, moodScore = 5, createdAt = 1000L)
-        assertEquals("Panic-ish day protocol", suggestPlaybookLabel(null, listOf(highAnxiety)))
-
-        // Low energy
-        val lowEnergy = TrackEntryEntity(id = 2, date = today, anxietyScore = 1, energyScore = 2, moodScore = 5, createdAt = 2000L)
-        assertEquals("Low energy but must function protocol", suggestPlaybookLabel(null, listOf(lowEnergy)))
-
-        // Mode specific fallbacks
-        val studyMode = ModeEntity(id = 1, key = "STUDY", name = "Study")
-        assertEquals("Can't start studying protocol", suggestPlaybookLabel(studyMode, emptyList()))
-
-        val errandMode = ModeEntity(id = 2, key = "ERRAND", name = "Errand")
-        assertEquals("Need to leave house protocol", suggestPlaybookLabel(errandMode, emptyList()))
-
-        val socialMode = ModeEntity(id = 3, key = "SOCIAL", name = "Social")
-        assertEquals("Need to reply to everyone protocol", suggestPlaybookLabel(socialMode, emptyList()))
-
-        // No match
-        assertNull(suggestPlaybookLabel(null, emptyList()))
-    }
-
-    @Test
-    fun testRecommendProtocolLabel() {
-        val t1 = com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate("morning_startup", "Morning Startup", emptyList())
-        val t2 = com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate("before_class", "Before Class", emptyList())
-        val t3 = com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate("deep_work_entry", "Deep Work", emptyList())
-        val t4 = com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate("work_to_rest", "Work to Rest", emptyList())
-        val t5 = com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate("before_sleep", "Before Sleep", emptyList())
-        val templates = listOf(t1, t2, t3, t4, t5)
-
-        val recommended = recommendProtocolLabel(templates)
-
-        val localNow = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-        val expectedLabel = when (localNow.hour) {
-            in 5..9 -> "Morning Startup"
-            in 10..14 -> "Before Class"
-            in 15..18 -> "Deep Work"
-            in 19..21 -> "Work to Rest"
-            else -> "Before Sleep"
+    @Test fun protocolRecommendationsCoverEveryHourAndUseTheProvidedZone() {
+        val templates = listOf("morning_startup", "before_class", "deep_work_entry", "work_to_rest", "before_sleep")
+            .map { com.tajemniktv.tajos.ui.main.state.TransitionProtocolTemplate(it, it, emptyList()) }
+        val expected = List(5) { "before_sleep" } + List(5) { "morning_startup" } +
+            List(5) { "before_class" } + List(4) { "deep_work_entry" } + List(3) { "work_to_rest" } + List(2) { "before_sleep" }
+        expected.forEachIndexed { hour, label ->
+            val now = Instant.parse("2026-10-13T${hour.toString().padStart(2, '0')}:00:00Z")
+            assertEquals(label, recommendProtocolLabel(templates, now, TimeZone.UTC), "hour=$hour")
+            assertNull(recommendProtocolLabel(templates.filter { it.key != label }, now, TimeZone.UTC), "missing $label at $hour")
         }
-
-        assertEquals(expectedLabel, recommended)
-
-        // Not found case
-        assertNull(recommendProtocolLabel(emptyList()))
+        assertEquals("morning_startup", recommendProtocolLabel(templates, Instant.parse("2026-10-13T10:00:00Z"), TimeZone.of("America/New_York")))
+        assertNull(recommendProtocolLabel(emptyList(), Instant.parse("2026-10-13T12:00:00Z"), TimeZone.UTC))
     }
 
-    @Test
-    fun testSuggestPlaybookLabel_edgeCases() {
-        val now = Clock.System.now()
-        val tz = TimeZone.currentSystemDefault()
-        val today = now.toLocalDateTime(tz).date.toString()
-        val yesterday = (now - 1.days).toLocalDateTime(tz).date.toString()
-
-        // Empty entries
-        assertNull(suggestPlaybookLabel(null, emptyList()))
-
-        // Old entries are ignored
-        val oldAnxiety = TrackEntryEntity(id = 1, date = yesterday, anxietyScore = 5, energyScore = 5, moodScore = 5, createdAt = 1000L)
-        assertNull(suggestPlaybookLabel(null, listOf(oldAnxiety)))
-
-        // Multiple entries today, should pick latest by createdAt
-        val earlyCalm = TrackEntryEntity(id = 2, date = today, anxietyScore = 1, energyScore = 5, moodScore = 5, createdAt = 1000L)
-        val laterAnxiety = TrackEntryEntity(id = 3, date = today, anxietyScore = 4, energyScore = 5, moodScore = 5, createdAt = 2000L)
-        val latestCalm = TrackEntryEntity(id = 4, date = today, anxietyScore = 1, energyScore = 5, moodScore = 5, createdAt = 3000L)
-
-        // Latest is calm, so no panic suggested
-        assertNull(suggestPlaybookLabel(null, listOf(earlyCalm, laterAnxiety, latestCalm)))
-
-        // Latest is anxiety, panic suggested
-        assertEquals("Panic-ish day protocol", suggestPlaybookLabel(null, listOf(earlyCalm, latestCalm, laterAnxiety.copy(createdAt = 4000L))))
-
-        // Recovery / Bad Day modes
-        val recoveryMode = ModeEntity(id = 1, key = "RECOVERY", name = "Recovery")
-        assertEquals("Bad day protocol", suggestPlaybookLabel(recoveryMode, emptyList()))
-
-        val lowBatteryMode = ModeEntity(id = 2, key = "LOW_BATTERY", name = "Low Battery")
-        assertEquals("Bad day protocol", suggestPlaybookLabel(lowBatteryMode, emptyList()))
-
-        val cantThinkMode = ModeEntity(id = 3, key = "CANT_THINK", name = "Cant Think")
-        assertEquals("Bad day protocol", suggestPlaybookLabel(cantThinkMode, emptyList()))
+    @Test fun playbookSuggestionsUseLatestEntryOnTheExplicitLocalDateAndModeFallbacks() {
+        // During the autumn overlap, an elapsed 24 hours need not mean the previous local date.
+        val now = Instant.parse("2026-10-25T22:30:00Z")
+        val zone = TimeZone.of("Europe/Warsaw")
+        val calm = TrackEntryEntity(id = 1, date = "2026-10-25", createdAt = 1, anxietyScore = 1, energyScore = 5)
+        val anxious = calm.copy(id = 2, createdAt = 2, anxietyScore = 4)
+        val latestCalm = calm.copy(id = 3, createdAt = 3)
+        fun suggest(mode: ModeEntity?, entries: List<TrackEntryEntity>) = suggestPlaybookLabel(mode, entries, now, zone)
+        assertNull(suggest(null, emptyList()))
+        assertNull(suggest(null, listOf(anxious.copy(date = "2026-10-24"))))
+        assertNull(suggest(null, listOf(latestCalm, anxious, calm)))
+        assertEquals("Panic-ish day protocol", suggest(null, listOf(anxious, calm)))
+        assertEquals("Panic-ish day protocol", suggest(null, listOf(anxious.copy(energyScore = 1))))
+        assertEquals("Low energy but must function protocol", suggest(null, listOf(calm.copy(energyScore = 2))))
+        for ((key, label) in listOf("STUDY" to "Can't start studying protocol", "ERRAND" to "Need to leave house protocol",
+            "SOCIAL" to "Need to reply to everyone protocol", "RECOVERY" to "Bad day protocol",
+            "LOW_BATTERY" to "Bad day protocol", "CANT_THINK" to "Bad day protocol")) {
+            assertEquals(label, suggest(ModeEntity(id = 1, key = key, name = key), emptyList()), key)
+        }
     }
-
 }

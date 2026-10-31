@@ -61,6 +61,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tajemniktv.tajos.data.NodeEntity
+import com.tajemniktv.tajos.data.TrackEntryEntity
+import com.tajemniktv.tajos.ui.DashboardUIState
 import com.tajemniktv.tajos.data.NodeWithPin
 import com.tajemniktv.tajos.ui.Screen
 import com.tajemniktv.tajos.ui.components.cards.AlertCard
@@ -561,21 +564,38 @@ internal fun renderActionsBlock(context: DashboardBlockContext) {
  */
 @Composable
 internal fun renderSuggestionsBlock(context: DashboardBlockContext) {
+    DashboardSuggestions(
+        dashboardState = context.dashboardState,
+        allAreas = context.allAreas,
+        moodToday = context.moodToday,
+        onEditNode = context.onEditNode,
+        onNavigateToProject = context.onNavigateToProject,
+    )
+}
+
+@Composable
+internal fun DashboardSuggestions(
+    dashboardState: DashboardUIState,
+    allAreas: List<NodeEntity>,
+    moodToday: TrackEntryEntity?,
+    onEditNode: (Long) -> Unit,
+    onNavigateToProject: (Long) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(TajsOSTheme.SpacingLg)) {
-        val suggestedContextKey = context.dashboardState.suggestedContextKey
-        if (context.dashboardState.suggestedContextTasks.isNotEmpty() && suggestedContextKey != null) {
+        val suggestedContextKey = dashboardState.suggestedContextKey
+        if (dashboardState.suggestedContextTasks.isNotEmpty() && suggestedContextKey != null) {
             SuggestionGroup(
                 title = "CONTEXT MATCH // ${suggestedContextKey.replace("_", " ").uppercase()}",
                 icon = Icons.Default.Explore,
                 color = TajsOSTheme.Primary,
-                nodes = context.dashboardState.suggestedContextTasks,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.suggestedContextTasks,
+                onEditNode = onEditNode,
             )
         }
 
-        if (context.dashboardState.lowEnergyTasks.isNotEmpty() &&
+        if (dashboardState.lowEnergyTasks.isNotEmpty() &&
             (
-                context.moodToday?.energyScore
+                moodToday?.energyScore
                     ?: 5
             ) <= 2
         ) {
@@ -583,76 +603,76 @@ internal fun renderSuggestionsBlock(context: DashboardBlockContext) {
                 title = "RECOVERY MODE // LOW ENERGY",
                 icon = Icons.Default.BatteryChargingFull,
                 color = TajsOSTheme.Success,
-                nodes = context.dashboardState.lowEnergyTasks,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.lowEnergyTasks,
+                onEditNode = onEditNode,
             )
         }
 
-        if (context.dashboardState.batchableTasks.isNotEmpty()) {
-            context.dashboardState.batchableTasks.values
+        if (dashboardState.batchableTasks.isNotEmpty()) {
+            dashboardState.batchableTasks.values
                 .firstOrNull { it.isNotEmpty() }
                 ?.let { firstBatch ->
                     val areaName =
-                        context.allAreas.find { it.id == firstBatch.firstOrNull()?.node?.areaId }?.title
+                        allAreas.find { it.id == firstBatch.firstOrNull()?.node?.areaId }?.title
                             ?: "GENERAL"
                     SuggestionGroup(
                         title = "BATCH SUGGESTION // $areaName",
                         icon = Icons.Default.Layers,
                         color = TajsOSTheme.Accent,
                         nodes = firstBatch,
-                        onEditNode = context.onEditNode,
+                        onEditNode = onEditNode,
                         description = "You have ${firstBatch.size} tasks in $areaName. Batch them?",
                     )
                 }
         }
 
-        if (context.dashboardState.quickWins.isNotEmpty()) {
+        if (dashboardState.quickWins.isNotEmpty()) {
             SuggestionGroup(
                 title = "QUICK WINS // EASY FRICTION",
                 icon = Icons.Default.Bolt,
                 color = TajsOSTheme.Success,
-                nodes = context.dashboardState.quickWins,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.quickWins,
+                onEditNode = onEditNode,
             )
         }
 
-        if (context.dashboardState.deepWork.isNotEmpty()) {
+        if (dashboardState.deepWork.isNotEmpty()) {
             SuggestionGroup(
                 title = "DEEP WORK // HIGH ENERGY",
                 icon = Icons.Default.Psychology,
                 color = TajsOSTheme.Primary,
-                nodes = context.dashboardState.deepWork,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.deepWork,
+                onEditNode = onEditNode,
             )
         }
 
-        if (context.dashboardState.criticalProjects.isNotEmpty()) {
+        if (dashboardState.criticalProjects.isNotEmpty()) {
             SuggestionGroup(
                 title = "NEEDS ATTENTION // CRITICAL PROJECTS",
                 icon = Icons.Default.AccountTree,
                 color = TajsOSTheme.Error,
-                nodes = context.dashboardState.criticalProjects.map { NodeWithPin(it, null) },
-                onEditNode = { context.onNavigateToProject(it) },
+                nodes = dashboardState.criticalProjects.map { NodeWithPin(it, null) },
+                onEditNode = { onNavigateToProject(it) },
             )
         }
 
-        if (context.dashboardState.deservesAttention.isNotEmpty()) {
+        if (dashboardState.deservesAttention.isNotEmpty()) {
             SuggestionGroup(
                 title = "DESERVES ATTENTION // NEGLECTED",
                 icon = Icons.Default.NotificationImportant,
                 color = TajsOSTheme.Accent,
-                nodes = context.dashboardState.deservesAttention,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.deservesAttention,
+                onEditNode = onEditNode,
             )
         }
 
-        if (context.dashboardState.upcomingDeadlines.isNotEmpty()) {
+        if (dashboardState.upcomingDeadlines.isNotEmpty()) {
             SuggestionGroup(
                 title = "UPCOMING DEADLINES",
                 icon = Icons.Default.DateRange,
                 color = TajsOSTheme.Accent,
-                nodes = context.dashboardState.upcomingDeadlines,
-                onEditNode = context.onEditNode,
+                nodes = dashboardState.upcomingDeadlines,
+                onEditNode = onEditNode,
             )
         }
     }

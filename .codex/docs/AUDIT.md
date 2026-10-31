@@ -4,12 +4,17 @@ Reviewed **16 October 2026**, on `dev` at `92b90a607336d07857c3fc2f6e1ed061658ac
 
 ## Test-suite audit — 31 October 2026
 
-The [test audit](TEST-AUDIT.md) reviews the current 674 active declarations across 92 files at
+The [test audit](TEST-AUDIT.md) reviewed 674 active declarations across 92 files at
 `ee5e4a0b`, with a [complete file inventory](TEST-AUDIT-INVENTORY.md) and
 [method-by-method recommendations](TEST-AUDIT-CASES.csv). All 674 cases passed a fresh JVM run.
-TA01–TA10 track disconnected regression logic, low-value/duplicate cases, copied benchmarks,
-weak assertions, consolidation, time/fixture boundaries and coverage claims. This audit changes
-no tests or production behavior and does not close existing F01–F38 acceptance gates.
+The authorized [implementation follow-through](TEST-AUDIT.md#implementation-follow-through)
+addresses TA01–TA10 with **458 tests / 72 suites**, all passing, plus Android debug assembly/lint.
+The method ledger preserves all original recommendations and maps their resolutions/current owners.
+It retains all 334 keep recommendations, removes copied benchmarks and weak cases, consolidates
+overlaps and replaces false-confidence checks with real UI/storage/behavior assertions. Strengthening
+archive coverage exposed and fixed a stale-row/timestamp bypass in `NodeCommands` under F05.
+Two bounded production mutations were rejected by the tests and restored before final validation.
+Existing F01–F38 product/platform acceptance gates remain separate; see the test audit for limits.
 
 ## Native Atlas follow-through — 22 October 2026
 

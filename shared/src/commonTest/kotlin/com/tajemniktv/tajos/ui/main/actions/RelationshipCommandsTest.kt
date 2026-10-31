@@ -1,25 +1,7 @@
 package com.tajemniktv.tajos.ui.main.actions
 
 import com.tajemniktv.tajos.data.AppRepository
-import com.tajemniktv.tajos.data.FakeAttachmentDao
-import com.tajemniktv.tajos.data.FakeCalendarEventDao
-import com.tajemniktv.tajos.data.FakeCalendarProviderDao
-import com.tajemniktv.tajos.data.FakeDecisionDao
-import com.tajemniktv.tajos.data.FakeEventLogDao
-import com.tajemniktv.tajos.data.FakeFocusSessionDao
-import com.tajemniktv.tajos.data.FakeMedicationDao
-import com.tajemniktv.tajos.data.FakeModeDao
-import com.tajemniktv.tajos.data.FakeNodeDao
-import com.tajemniktv.tajos.data.FakeNodeSnapshotDao
-import com.tajemniktv.tajos.data.FakeProtocolDao
-import com.tajemniktv.tajos.data.FakeRelationDao
-import com.tajemniktv.tajos.data.FakeReviewDao
-import com.tajemniktv.tajos.data.FakeTagDao
-import com.tajemniktv.tajos.data.FakeTemplateDao
-import com.tajemniktv.tajos.data.FakeTrackDao
-import com.tajemniktv.tajos.data.FakeUserDao
 import com.tajemniktv.tajos.data.NodeEntity
-import com.tajemniktv.tajos.data.NodeTagEntity
 import com.tajemniktv.tajos.data.RelationEntity
 import com.tajemniktv.tajos.data.TagEntity
 import com.tajemniktv.tajos.data.TemplateEntity
@@ -38,10 +20,6 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class RelationshipCommandsTest {
 
-
-
-
-
     @Test
     fun testSetPersonLastContactNow() = runTest {
         val scope = this
@@ -52,11 +30,13 @@ class RelationshipCommandsTest {
         val nodeId = repo.insertNode(personNode)
         val initialNode = repo.getNodeById(nodeId)!!
 
+        val before = kotlin.time.Clock.System.now().toEpochMilliseconds()
         commands.setPersonLastContactNow(initialNode)
         testScheduler.advanceUntilIdle()
 
         val updatedNode = repo.getNodeById(nodeId)!!
-        assertNotNull(updatedNode.lastContactAt)
+        val after = kotlin.time.Clock.System.now().toEpochMilliseconds()
+        assertTrue(assertNotNull(updatedNode.lastContactAt) in before..after)
     }
 
     @Test
@@ -137,7 +117,11 @@ class RelationshipCommandsTest {
 
         val nodes = repo.getAllNodes().first()
         val checkListNodes = nodes.filter { it.node.type == "protocol" && it.node.noteType == "logistics" }
-        assertEquals(1, checkListNodes.size)
+        val checklist = checkListNodes.single().node
+        assertEquals("Leave-home checklist", checklist.title)
+        assertEquals("", checklist.content) // An editable draft, not an invented prepopulated checklist.
+        assertFalse(checklist.inboxState)
+        assertTrue(repo.getTagsForNode(checklist.id).first().any { it.normalizedName == "leave_home_checklist" })
     }
 
     @Test
@@ -157,8 +141,6 @@ class RelationshipCommandsTest {
     }
 
 }
-
-
 
 internal fun setupTestRelationshipCommands(
     scope: TestScope,

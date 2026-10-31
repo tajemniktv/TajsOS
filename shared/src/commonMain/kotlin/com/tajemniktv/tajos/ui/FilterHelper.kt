@@ -62,13 +62,10 @@ object FilterHelper {
         timeHorizon: String?,
         relations: List<RelationEntity>,
         sortMode: String = "relevance",
+        now: Long = kotlin.time.Clock.System.now().toEpochMilliseconds(),
     ): List<NodeWithPin> {
         val cleanQuery = query.trim()
         val isQueryEmpty = cleanQuery.isBlank()
-        val now =
-            kotlin.time.Clock.System
-                .now()
-                .toEpochMilliseconds()
         val dayMs = 24 * 60 * 60 * 1000L
         val statusSet =
             status

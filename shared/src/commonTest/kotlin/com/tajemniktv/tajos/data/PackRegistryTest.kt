@@ -77,13 +77,6 @@ class PackRegistryTest {
     }
 
     @Test
-    fun isOwned_returnsCorrectStatus() {
-        val registry = PackRegistry(setOf(AppPack.STUDENT.key), emptySet())
-        assertTrue(registry.isOwned(AppPack.STUDENT))
-        assertFalse(registry.isOwned(AppPack.FINANCE))
-    }
-
-    @Test
     fun packRegistry_hasNoDependencyErrorsForCurrentPacks() {
         val all = AppPack.entries.map { it.key }.toSet()
         val registry =
@@ -126,28 +119,6 @@ class PackRegistryTest {
         assertTrue(registry.isOwned(AppPack.CREATOR))
         assertFalse(registry.isOwned(AppPack.FINANCE))
         assertFalse(registry.isOwned(AppPack.MAINTENANCE))
-    }
-
-    @Test
-    fun isDependencySatisfied_returnsTrueWhenNoDependencies() {
-        val registry = PackRegistry(ownedPackKeys = emptySet(), enabledPackKeys = emptySet())
-        assertTrue(registry.isDependencySatisfied(AppPack.STUDENT))
-    }
-
-    @Test
-    fun isDependencySatisfied_returnsTrueWhenDependenciesMet() {
-        val registry =
-            PackRegistry(
-                ownedPackKeys = emptySet(),
-                enabledPackKeys = setOf(AppPack.MAINTENANCE.key),
-            )
-        assertTrue(registry.isDependencySatisfied(AppPack.FINANCE))
-    }
-
-    @Test
-    fun isDependencySatisfied_returnsFalseWhenDependenciesNotMet() {
-        val registry = PackRegistry(ownedPackKeys = emptySet(), enabledPackKeys = emptySet())
-        assertFalse(registry.isDependencySatisfied(AppPack.FINANCE))
     }
 
 }

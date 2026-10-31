@@ -25,10 +25,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.datetime.toInstant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TestMethodWithoutAssertion")
 class IcsCalendarProviderTest {
+    private val clients = mutableListOf<HttpClient>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -38,6 +40,8 @@ class IcsCalendarProviderTest {
 
     @AfterTest
     fun tearDown() {
+        clients.forEach { it.close() }
+        clients.clear()
         Dispatchers.resetMain()
     }
 
@@ -50,7 +54,7 @@ class IcsCalendarProviderTest {
                     headers = headersOf(HttpHeaders.ContentType, "text/calendar"),
                 )
             }
-        val client = HttpClient(mockEngine)
+        val client = HttpClient(mockEngine).also { clients += it }
         return IcsCalendarProvider(client)
     }
 
@@ -223,7 +227,7 @@ class IcsCalendarProviderTest {
             val event = events[0]
             assertEquals("TZ Event", event.title)
             // Ensure it doesn't crash and actually parses something
-            assertNotNull(event.startAt)
+            assertEquals(kotlinx.datetime.LocalDateTime(2023, 10, 24, 10, 0).toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds(), event.startAt)
         }
 
     @Test
@@ -369,17 +373,17 @@ class IcsCalendarProviderTest {
             val malformed = events.find { it.externalId == "malformed-tzid" }
             assertNotNull(malformed)
             assertEquals("Malformed TZID Event", malformed.title)
-            assertNotNull(malformed.startAt)
+            assertEquals(kotlinx.datetime.LocalDateTime(2023, 10, 24, 10, 0).toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds(), malformed.startAt)
 
             val missing = events.find { it.externalId == "missing-tzid" }
             assertNotNull(missing)
             assertEquals("Missing TZID Event", missing.title)
-            assertNotNull(missing.startAt)
+            assertEquals(kotlinx.datetime.LocalDateTime(2023, 10, 24, 10, 0).toInstant(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds(), missing.startAt)
 
             val valid = events.find { it.externalId == "valid-tzid" }
             assertNotNull(valid)
             assertEquals("Valid TZID Event", valid.title)
-            assertNotNull(valid.startAt)
+            assertEquals(Instant.parse("2023-10-24T14:00:00Z").toEpochMilliseconds(), valid.startAt)
         }
 
 }

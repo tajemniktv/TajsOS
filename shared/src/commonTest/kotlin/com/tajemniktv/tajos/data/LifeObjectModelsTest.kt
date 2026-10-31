@@ -13,31 +13,6 @@ import kotlin.test.assertTrue
  * Tests the new typed LifeOS object helpers used by capture and triage flows.
  */
 class LifeObjectModelsTest {
-    @Test
-    fun parseCapturedText_usesFirstLineAsTitle() {
-        val parsed =
-            parseCapturedText(
-                """
-                Call the doctor
-                Ask about recurring headaches
-                Bring last bloodwork results
-                """.trimIndent(),
-            )
-
-        assertEquals("Call the doctor", parsed.title)
-        assertEquals(
-            "Ask about recurring headaches\nBring last bloodwork results",
-            parsed.content,
-        )
-    }
-
-    @Test
-    fun parseCapturedText_trimsLeadingBlankLines() {
-        val parsed = parseCapturedText("\n\n   Brain dump idea   \n\n")
-
-        assertEquals("Brain dump idea", parsed.title)
-        assertEquals("", parsed.content)
-    }
 
     @Test
     fun legacyNodeTypeToItemKind_collapsesLegacySprawlIntoCoreKinds() {

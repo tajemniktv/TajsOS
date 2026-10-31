@@ -17,8 +17,6 @@ import io.ktor.server.auth.*
 
 import kotlinx.coroutines.CancellationException
 
-private val syncStore = LinkedHashMap<String, SyncItem>()
-private val syncStoreLock = Any()
 
 private suspend fun io.ktor.server.application.ApplicationCall.handleSyncError(e: Throwable) {
     application.environment.log.error("Failed to process sync request", e)
@@ -32,6 +30,9 @@ private suspend fun io.ktor.server.application.ApplicationCall.handleSyncError(e
 }
 
 fun Route.syncRoutes() {
+    // State belongs to this installed application route, not every test/server in the JVM.
+    val syncStore = LinkedHashMap<String, SyncItem>()
+    val syncStoreLock = Any()
     authenticate("sync-auth") {
         route("/sync") {
             post {

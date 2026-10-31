@@ -19,9 +19,12 @@ import com.tajemniktv.tajos.data.FakeTemplateDao
 import com.tajemniktv.tajos.data.FakeTrackDao
 import com.tajemniktv.tajos.data.FakeUserDao
 
-internal fun buildTestRepository(): AppRepository {
+internal fun buildTestRepository(
+    nodeDao: com.tajemniktv.tajos.data.NodeDao = FakeNodeDao(),
+    modeDao: com.tajemniktv.tajos.data.ModeDao = FakeModeDao(),
+): AppRepository {
     return AppRepository(
-        nodeDao = FakeNodeDao(),
+        nodeDao = nodeDao,
         nodeSnapshotDao = FakeNodeSnapshotDao(),
         tagDao = FakeTagDao(),
         relationDao = FakeRelationDao(),
@@ -29,7 +32,7 @@ internal fun buildTestRepository(): AppRepository {
         trackDao = FakeTrackDao(),
         eventLogDao = FakeEventLogDao(),
         templateDao = FakeTemplateDao(),
-        modeDao = FakeModeDao(),
+        modeDao = modeDao,
         userDao = FakeUserDao(),
         reviewDao = FakeReviewDao(),
         calendarProviderDao = FakeCalendarProviderDao(),

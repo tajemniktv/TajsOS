@@ -11,6 +11,7 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.days
 
 /**
@@ -29,6 +30,7 @@ class CalendarManager(
     private val repository: AppRepository,
     httpClient: HttpClient,
     private val providers: List<CalendarProvider> = listOf(IcsCalendarProvider(httpClient)),
+    private val currentInstant: () -> Instant = { Clock.System.now() },
 ) {
 
     /**
@@ -44,7 +46,7 @@ class CalendarManager(
     suspend fun syncAll() =
         coroutineScope {
             val allProviders = repository.getAllCalendarProviders().first().orEmpty()
-            val now = Clock.System.now()
+            val now = currentInstant()
             val from = now.minus(30.days)
             val to = now.plus(90.days)
 

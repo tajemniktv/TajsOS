@@ -2,6 +2,65 @@
 
 Reviewed **31 October 2026** on `dev`, source commit **`ee5e4a0bd99e0d0de7f37aa164ba53ae67d588e8`**.
 
+## Implementation follow-through
+
+The authorized cleanup is implemented. The original audit below remains a historical record;
+its baseline counts and no-change statements describe the reviewed commit. Original source links
+are pinned to that commit. The [method ledger](TEST-AUDIT-CASES.csv) now records a resolution and
+current owner for **all 674 original declarations**.
+
+The maintained suite now has **458 tests / 72 files**, down from **674 / 92**. Its test and helper
+sources occupy **11,972 lines**, down from **15,996**. This is organization and signal improvement,
+not a measured coverage percentage: labeled tables still exercise multiple independent inputs.
+All **334 keep-as-is recommendations retain their original test methods**. Some consolidation
+candidates remain independent methods where that preserves readable diagnostics.
+
+| Finding | Implemented result |
+| --- | --- |
+| **TA01** | Replaced the two copied dashboard suites with six tests rendering the actual production component. Removed copied ViewModel filters/lifecycle/pin logic after mapping intent onto real calculator, search, command, Room and export contracts. Added command-level pin persistence and archive preservation coverage. |
+| **TA02** | Removed the 22 identified template/compiler/explicit-value/duplicate cases. Consolidated Node and Insights default contracts; retained pin-derived getters and raw persisted sidebar-name compatibility. |
+| **TA03** | Removed all three copied-algorithm benchmark tests. Production insights/categorization contracts remain, with bounded deterministic fixtures. No CI timing threshold or new benchmark framework was added. |
+| **TA04** | Strengthened ordered ranking, exact clock/TZID conversion, distinct forwarding sentinels, checklist draft identity/tag/placement and dashboard item IDs/context. Added negative controls before the expected dashboard item. |
+| **TA05** | Consolidated address parsing/classification, ten domain-query files into two owners, matching/filter cases, Briefing hours, route literals, profile names, capture parsing, mapping fallbacks, stale-task exclusions and successful note splitting. Retained distinct ownership/failure boundaries and readable independent cases. |
+| **TA06** | Added optional explicit time/zone inputs using existing patterns; defaults retain the system clock. Fixed ICS windows and all protocol recommendation hours, local-date selection and search/reminder cutoffs. Clock formatting has exact DST cases. |
+| **TA07** | Moved query predicate/order checks to real Room. File DataStore tests now seed, close, reopen and clear persisted geometry, retaining minimum-size and startup-mode contracts. |
+| **TA08** | Reused the existing repository factory, removed repeated DAO scaffolding and owned ViewModels, clients and DataStore jobs. Scoped the experimental server's in-memory sync store to the installed application route, with a two-application isolation regression. Intentionally limited fakes remain limited. |
+| **TA09** | Route coverage now reads the authoritative registry, including child/settings/detail routes; duplicate references to the same screen are deduplicated before checking route collisions. Existing interaction/whole-app tests remain; screenshots remain diagnostic rather than golden comparisons. |
+| **TA10** | Removed the seven-test tracked `server/bin/test` shadow and ignored that generated test-output directory. No custom/IDE bin test source root was found. Historical result directories are excluded from current counts without clearing build caches. |
+
+The stronger archive regression initially failed because `NodeCommands.archiveNodeInternal`
+copied a stale Node directly to the repository: `archivedAt` remained null and newer body fields
+could be overwritten. It now calls the existing typed repository lifecycle operation by ID.
+The regression verifies the archive timestamp, preservation of a newer body and no recurring
+successor on archive. This fixes a command boundary under the existing F05 lifecycle contract;
+it does not introduce a new state model.
+
+One original recommendation was narrowed: leave-home checklists currently start as blank editable
+drafts. Their test now checks title, tag, kind and non-inbox placement. It does not invent required
+prepopulated steps or change the feature's content.
+
+**Validation:** all **458 JVM cases / 72 suites** passed with zero failures, errors or skips
+(shared **390 / 56**, Compose **59 / 14**, server **9 / 2**). Android `lintDebug` and
+`assembleDebug` passed. Lint reports **zero errors / 33 warnings**, primarily dependency-version
+advisories plus existing data-extraction/resource-folder warnings; dependencies and policies were
+not changed. The final warm validation command completed in **30s**, with task-level test reruns
+and incremental production compilation/build outputs. A preceding run also executed the changed
+Android compilation/lint work successfully. This is not a controlled before/after timing study.
+
+Two bounded production mutations demonstrated that the new assertions detect their intended
+failures: ascending relevance ranking failed seven tests, including the formerly set-only sort
+case; selecting an empty first batch failed two actual renderer tests. Both source files were
+restored byte-for-byte before the final passing run. This is focused fault-detection evidence,
+not a broad mutation score.
+
+The [validation receipt](TEST-CLEANUP-VALIDATION.json) matches source declarations to current XML
+results, records the test-source digest and preserves mutation results. Local logs are
+`.codex/temp/test-cleanup-{models,integration,mutants,final}.log`. Android/iOS device, physical-input,
+accessibility, image-golden, live-provider and existing product/durability acceptance gates remain
+outside this cleanup. No release, schema, distribution or CI policy changed.
+
+## Original audit — pre-cleanup source snapshot
+
 The suite is worth keeping, but it contains a substantial pocket of weak and duplicated work.
 The biggest problem is false confidence from tests that reproduce an implementation inside the
 test instead of executing its production owner. The best tests protect data loss, ownership,
@@ -77,11 +136,11 @@ merge everything into large tests. The ledger identifies exactly which methods e
 `firstNonEmptyBatch` helper or local FakeNode/property expressions. **11 of 12** in
 `DashboardSuggestionsTest` similarly exercise collection expressions written inside the test;
 the remaining test checks a constructor default. Neither suite invokes the production selection
-in [`DashboardCoreBlockRenderers.kt`](../../composeApp/src/commonMain/kotlin/com/tajemniktv/tajos/ui/screens/dashboard/DashboardCoreBlockRenderers.kt#L590).
+in [`DashboardCoreBlockRenderers.kt`](https://github.com/tajemniktv/TajsOS/blob/ee5e4a0bd99e0d0de7f37aa164ba53ae67d588e8/composeApp/src/commonMain/kotlin/com/tajemniktv/tajos/ui/screens/dashboard/DashboardCoreBlockRenderers.kt#L590).
 Restoring `.first()` in that renderer would not change these test computations.
 
 **19 of 23** tests in
-[`MainViewModelLogicTest`](../../shared/src/commonTest/kotlin/com/tajemniktv/tajos/ui/MainViewModelLogicTest.kt#L66)
+[`MainViewModelLogicTest`](https://github.com/tajemniktv/TajsOS/blob/ee5e4a0bd99e0d0de7f37aa164ba53ae67d588e8/shared/src/commonTest/kotlin/com/tajemniktv/tajos/ui/MainViewModelLogicTest.kt#L66)
 check copied filters, hand-built `copy(...)` lifecycle transitions or a local pin flip. They do
 not instantiate the ViewModel or invoke its commands/calculators. The four export tests need
 separate treatment: three genuinely invoke serialization and can be consolidated; the fourth
@@ -165,7 +224,7 @@ the corresponding production calculator contracts first.
 
 | Example | What can pass incorrectly | Stronger check |
 | --- | --- | --- |
-| [`FilterHelperTest.testRelevanceSortOrder`](../../shared/src/commonTest/kotlin/com/tajemniktv/tajos/ui/FilterHelperTest.kt#L118) | Reversed/unsorted results: IDs are converted to a set | Assert ordered IDs; stronger ordered-ranking tests already exist in this family |
+| [`FilterHelperTest.testRelevanceSortOrder`](https://github.com/tajemniktv/TajsOS/blob/ee5e4a0bd99e0d0de7f37aa164ba53ae67d588e8/shared/src/commonTest/kotlin/com/tajemniktv/tajos/ui/FilterHelperTest.kt#L118) | Reversed/unsorted results: IDs are converted to a set | Assert ordered IDs; stronger ordered-ranking tests already exist in this family |
 | Four `BriefingScreenTest.formatClockTime_*` cases | A constant `00:00` meets all length/regex/range assertions | Exact expected strings for different instants in controlled timezones, including midnight |
 | Two `IcsCalendarProviderTest` TZID fallback cases | Any parsed timestamp; non-null startAt does not establish timezone conversion | Compare exact expected instants for malformed, absent and valid TZID |
 | Two non-pin `RepositoryDelegationTest` methods | Wrong empty-returning stub method or hardcoded empty result | Distinct nonempty sentinels and argument capture, or real query coverage |
@@ -331,7 +390,7 @@ scope if expanded broadly. No platform certification is implied by the passing J
 ### TA10 — P3: Orphan source and stale reports inflate apparent suite size
 
 **Source verified.** A tracked
-[`server/bin/test/.../ApplicationTest.kt`](../../server/bin/test/com/tajemniktv/tajos/ApplicationTest.kt)
+[`server/bin/test/.../ApplicationTest.kt`](https://github.com/tajemniktv/TajsOS/blob/ee5e4a0bd99e0d0de7f37aa164ba53ae67d588e8/server/bin/test/com/tajemniktv/tajos/ApplicationTest.kt)
 contains **seven older tests** alongside the maintained eight-test `server/src/test` class.
 No custom bin source root is configured. The copy differs from current source and is not executed
 by `server:test`; it should not be kept as an alternative owner of endpoint expectations.

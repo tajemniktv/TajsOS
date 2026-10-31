@@ -15,6 +15,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FilterHelperTest {
+    private val fixedNow = 1_800_000_000_000L
 
     class FilterConfig(val nodes: List<NodeWithPin>) {
         var query: String = ""
@@ -56,10 +57,9 @@ class FilterHelperTest {
             timeWindowContext = config.timeWindowContext,
             timeHorizon = config.timeHorizon,
             relations = config.relations,
-            sortMode = config.sortMode
+            sortMode = config.sortMode, now = fixedNow,
         )
     }
-
 
     @Test
     fun testRelevanceSortOrder_pinnedAndActive() {
@@ -82,27 +82,6 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testMatchesQueryEdgeCases() {
-        val node = createTestNode(1, "Title content", tags = listOf("MyTag"))
-
-        // Blank queries return false
-        assertFalse(FilterHelper.matchesQuery(node, " "))
-        assertFalse(FilterHelper.matchesQuery(node, "   "))
-
-        // Starts with hashtag but empty
-        assertFalse(FilterHelper.matchesQuery(node, "# "))
-        assertFalse(FilterHelper.matchesQuery(node, " # "))
-
-        // Normal matches
-        assertTrue(FilterHelper.matchesQuery(node, "content"))
-        assertTrue(FilterHelper.matchesQuery(node, "#MyTag"))
-        assertTrue(FilterHelper.matchesQuery(node, "#mytag"))
-
-        // Match against tag when not using hashtag
-        assertTrue(FilterHelper.matchesQuery(node, "mytag"))
-    }
-
-    @Test
     fun testSortModeFallback() {
         val node1 = createTestNode(1, "apple").copy(node = NodeEntity(id = 1, type = "task", title = "apple", updatedAt = 100))
         val node2 = createTestNode(2, "apple juice").copy(node = NodeEntity(id = 2, type = "task", title = "apple juice", updatedAt = 200))
@@ -113,7 +92,6 @@ class FilterHelperTest {
         assertEquals(1L, sortedNodes[0].node.id)
         assertEquals(2L, sortedNodes[1].node.id)
     }
-
 
     @Test
     fun testRelevanceSortOrder() {
@@ -153,18 +131,10 @@ class FilterHelperTest {
             timeWindowContext = null,
             timeHorizon = null,
             relations = emptyList(),
-            sortMode = "relevance"
+            sortMode = "relevance", now = fixedNow
         )
 
-        assertEquals(6, sortedNodes.size)
-        // Expected order:
-        // 1: nodeTitleExact (100) + startsWith (60) + contains (30) = 190
-        // 2: nodeTitleStart (60) + contains (30) = 90
-        // 3: nodeTitleContain (30) = 30
-        // 4: nodeTagExact (20) + contains (10) = 30 (tie broken by updated at/id? node 4 vs 3... wait, we need to be careful)
-        // Let's just check the first 2 clearly win.
-        val expectedIds = setOf(1L, 2L, 3L, 4L, 5L, 6L)
-        assertEquals(expectedIds, sortedNodes.map { it.node.id }.toSet())
+        assertEquals(listOf(1L, 2L, 4L, 3L, 5L, 6L), sortedNodes.map { it.node.id })
     }
 
     private fun createTestNode(
@@ -226,33 +196,6 @@ class FilterHelperTest {
                 },
             tags = tagEntities,
         )
-    }
-
-    @Test
-    fun testMatchesQueryEmpty() {
-        val node = createTestNode(1, "Title")
-        assertFalse(FilterHelper.matchesQuery(node, ""))
-        assertFalse(FilterHelper.matchesQuery(node, "   "))
-    }
-
-    @Test
-    fun testMatchesQueryTitleAndContent() {
-        val node = createTestNode(1, "Hello World", "This is some content")
-
-        assertTrue(FilterHelper.matchesQuery(node, "hello"))
-        assertTrue(FilterHelper.matchesQuery(node, "WORLD"))
-        assertTrue(FilterHelper.matchesQuery(node, "some"))
-        assertFalse(FilterHelper.matchesQuery(node, "missing"))
-    }
-
-    @Test
-    fun testMatchesQueryTags() {
-        val node = createTestNode(1, "Title", tags = listOf("Urgent", "Work"))
-
-        assertTrue(FilterHelper.matchesQuery(node, "urgent"))
-        assertTrue(FilterHelper.matchesQuery(node, "WORK"))
-        assertTrue(FilterHelper.matchesQuery(node, "#urgent"))
-        assertFalse(FilterHelper.matchesQuery(node, "#missing"))
     }
 
     @Test
@@ -432,118 +375,6 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testMatchesQueryEmptyTag() {
-        val node = createTestNode(1, "Title", tags = listOf("Tag"))
-
-        // Blank tag query "# " or "#" should be false
-        assertFalse(FilterHelper.matchesQuery(node, "#"))
-        assertFalse(FilterHelper.matchesQuery(node, "#   "))
-    }
-
-    @Test
-    fun testFilterTimeHorizon() {
-        val now =
-            kotlin.time.Clock.System
-                .now()
-                .toEpochMilliseconds()
-        val dayMs = 24 * 60 * 60 * 1000L
-
-        // Node due today (within 24h)
-        val nodeToday = createTestNode(1, "Today", type = "task", dueAt = now + (dayMs / 2))
-
-        // Node due this week (within 7 days, e.g. 3 days)
-        val nodeWeek = createTestNode(2, "Week", type = "task", dueAt = now + (3 * dayMs))
-
-        // Node due in a month (within 30 days, e.g. 15 days)
-        val nodeMonth = createTestNode(3, "Month", type = "task", dueAt = now + (15 * dayMs))
-
-        // Node due long term (after 30 days, e.g. 40 days)
-        val nodeLong = createTestNode(4, "Long", type = "task", dueAt = now + (40 * dayMs))
-
-        // Node with no due date
-        val nodeNoDue = createTestNode(5, "No Due", type = "task")
-
-        val nodes = listOf(nodeToday, nodeWeek, nodeMonth, nodeLong, nodeNoDue)
-
-        fun filterWithHorizon(horizon: String): List<NodeWithPin> =
-            filter(nodes) { timeHorizon = horizon }
-
-        // "today" includes only nodeToday
-        val todayNodes = filterWithHorizon("today")
-        assertEquals(1, todayNodes.size)
-        assertEquals(1L, todayNodes[0].node.id)
-
-        // "week" includes today and week (due <= 7 days)
-        val weekNodes = filterWithHorizon("week")
-        assertEquals(2, weekNodes.size)
-        assertTrue(weekNodes.any { it.node.id == 1L })
-        assertTrue(weekNodes.any { it.node.id == 2L })
-
-        // "long" includes nodeLong
-        val longNodes = filterWithHorizon("long")
-        assertEquals(1, longNodes.size)
-        assertEquals(4L, longNodes[0].node.id)
-    }
-
-    @Test
-    fun testFilterTimeHorizonExtended() {
-        val now =
-            kotlin.time.Clock.System
-                .now()
-                .toEpochMilliseconds()
-        val dayMs = 24 * 60 * 60 * 1000L
-
-        // Node due today (within 24h)
-        val nodeToday = createTestNode(1, "Today", type = "task", dueAt = now + (dayMs / 2))
-        // Node due this week (within 7 days, e.g. 3 days)
-        val nodeWeek = createTestNode(2, "Week", type = "task", dueAt = now + (3 * dayMs))
-        // Node due in a month (within 30 days, e.g. 15 days)
-        val nodeMonth = createTestNode(3, "Month", type = "task", dueAt = now + (15 * dayMs))
-        // Node due in a semester (within 120 days, e.g. 90 days)
-        val nodeSemester = createTestNode(6, "Semester", type = "task", dueAt = now + (90 * dayMs))
-        // Node due long term (after 30 days, e.g. 40 days)
-        val nodeLong = createTestNode(4, "Long", type = "task", dueAt = now + (40 * dayMs))
-        // Node with no due date
-        val nodeNoDue = createTestNode(5, "No Due", type = "task")
-
-        val nodesWithSemester =
-            listOf(nodeToday, nodeWeek, nodeMonth, nodeSemester, nodeLong, nodeNoDue)
-
-        fun filterWithHorizonExtended(horizon: String): List<NodeWithPin> =
-            filter(nodesWithSemester) { timeHorizon = horizon }
-
-        // "month" includes today, week, and month (due <= 30 days)
-        val monthNodes = filterWithHorizonExtended("month")
-        assertEquals(3, monthNodes.size)
-        assertTrue(monthNodes.any { it.node.id == 1L })
-        assertTrue(monthNodes.any { it.node.id == 2L })
-        assertTrue(monthNodes.any { it.node.id == 3L })
-
-        // "semester" includes today, week, month, and semester (due <= 120 days)
-        val semesterNodes = filterWithHorizonExtended("semester")
-        assertEquals(
-            5,
-            semesterNodes.size,
-            "Expected 5 nodes for semester, got ${semesterNodes.map { it.node.id }}",
-        )
-        assertTrue(semesterNodes.any { it.node.id == 1L })
-        assertTrue(semesterNodes.any { it.node.id == 2L })
-        assertTrue(semesterNodes.any { it.node.id == 3L })
-        assertTrue(semesterNodes.any { it.node.id == 4L })
-        assertTrue(semesterNodes.any { it.node.id == 6L })
-
-        // "short" includes today and week (due <= 7 days)
-        val shortNodes = filterWithHorizonExtended("short")
-        assertEquals(2, shortNodes.size)
-        assertTrue(shortNodes.any { it.node.id == 1L })
-        assertTrue(shortNodes.any { it.node.id == 2L })
-
-        // "unknown_value" includes all nodes (due and no due)
-        val unknownNodes = filterWithHorizonExtended("unknown_value")
-        assertEquals(6, unknownNodes.size)
-    }
-
-    @Test
     fun testContextFiltering() {
         val taskNodeMatch =
             createTestNode(
@@ -674,7 +505,7 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testShortCircuitAnds() {
+    fun combinedMismatchingFiltersRejectRows() {
         val node1 = createTestNode(
             id = 1,
             title = "title",
@@ -699,16 +530,6 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testTimeHorizonsNullDue() {
-        val nodeNullDue = createTestNode(1, "title", type = "task", dueAt = null)
-
-        listOf("today", "week", "month", "semester", "short", "long").forEach { horizon ->
-            val result = filter(listOf(nodeNullDue)) { timeHorizon = horizon }
-            assertEquals(0, result.size)
-        }
-    }
-
-    @Test
     fun testLinkedToFromNodeId() {
         val node1 = createTestNode(1, "title")
         val relations = listOf(
@@ -724,7 +545,7 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testShortCircuitLeftSidesNullMatches() {
+    fun filtersRejectAbsentOrMismatchedFields() {
         val node1 = createTestNode(1, "title").copy(
             node = createTestNode(1, "title").node.copy(
                 projectId = null,
@@ -748,7 +569,7 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testShortCircuitLeftSides() {
+    fun unsetOptionalFiltersAllowMatchingRows() {
         val node1 = createTestNode(
             id = 1,
             title = "title",
@@ -773,19 +594,7 @@ class FilterHelperTest {
     }
 
     @Test
-    fun testShortCircuitDueAtConditions() {
-        val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
-        val nodePast = createTestNode(1, "past", dueAt = now - 1000L)
-        val nodeWayPast = createTestNode(2, "way past", dueAt = now - 100L * 24 * 60 * 60 * 1000L)
-
-        listOf("today", "week", "month", "semester", "short", "long").forEach { horizon ->
-            val result = filter(listOf(nodePast, nodeWayPast)) { timeHorizon = horizon }
-            assertEquals(0, result.size)
-        }
-    }
-
-    @Test
-    fun testShortCircuitForBasicFields() {
+    fun basicTypeAndStatusFiltersCompose() {
         val node1 = createTestNode(1, "title") // projectId null, areaId null, maxMins null, energy null
 
         val result1 = filter(listOf(node1))
@@ -795,7 +604,7 @@ class FilterHelperTest {
         val result2 = filter(listOf(nodeNullDue)) { timeHorizon = "today" }
         assertEquals(0, result2.size)
 
-        val nodeFutureDue = createTestNode(3, "title", dueAt = kotlin.time.Clock.System.now().toEpochMilliseconds() + 300L * 24 * 60 * 60 * 1000L)
+        val nodeFutureDue = createTestNode(3, "title", dueAt = fixedNow + 300L * 24 * 60 * 60 * 1000L)
         listOf("today", "week", "month", "semester", "short").forEach { horizon ->
             val result = filter(listOf(nodeFutureDue)) { timeHorizon = horizon }
             assertEquals(0, result.size)
@@ -806,5 +615,125 @@ class FilterHelperTest {
         )
         val result3 = filter(listOf(node1)) { linkedToId = 100L; this.relations = relations }
         assertEquals(1, result3.size)
+    }
+    @Test
+    fun testRelevanceScore_variousMatches() {
+        val exactMatchNode = buildTestNode(1, "exact match", "content", tags = listOf("tag"))
+        val startsWithNode = buildTestNode(2, "exact match with suffix", "content", tags = listOf("tag"))
+        val containsTitleNode = buildTestNode(3, "prefix exact match", "content", tags = listOf("tag"))
+        val containsContentNode = buildTestNode(4, "title", "contains exact match", tags = listOf("tag"))
+        val exactTagMatchNode = buildTestNode(5, "title", "content", tags = listOf("exact match"))
+        val containsTagMatchNode = buildTestNode(6, "title", "content", tags = listOf("prefix exact match suffix"))
+
+        val nodes = listOf(exactMatchNode, startsWithNode, containsTitleNode, containsContentNode, exactTagMatchNode, containsTagMatchNode)
+
+        val result = FilterHelper.filterAndSortNodes(
+            nodes = nodes,
+            query = "exact match",
+            type = null,
+            status = null,
+            projectId = null,
+            areaId = null,
+            linkedToId = null,
+            maxMins = null,
+            energy = null,
+            friction = null,
+            locationContext = null,
+            energyContext = null,
+            deviceContext = null,
+            socialContext = null,
+            timeWindowContext = null,
+            timeHorizon = null,
+            relations = emptyList(),
+            sortMode = "relevance", now = fixedNow
+        )
+
+        assertEquals(6, result.size)
+
+        assertEquals(1L, result[0].node.id) // 195
+        assertEquals(2L, result[1].node.id) // 95
+        assertEquals(5L, result[2].node.id) // 35 (tiebreaker ID)
+        assertEquals(3L, result[3].node.id) // 35
+        assertEquals(4L, result[4].node.id) // 20
+        assertEquals(6L, result[5].node.id) // 15
+    }
+
+    @Test
+    fun testRelevanceScore_tagMatches() {
+        val exactTagMatch = buildTestNode(1, "title", "content", tags = listOf("query exact"))
+        val containsTagMatch = buildTestNode(2, "title", "content", tags = listOf("prefix query exact suffix"))
+        val noTagMatch = buildTestNode(3, "title", "content", tags = listOf("other"))
+
+        val result = FilterHelper.filterAndSortNodes(
+            nodes = listOf(noTagMatch, containsTagMatch, exactTagMatch),
+            query = "query exact",
+            type = null, status = null, projectId = null, areaId = null, linkedToId = null,
+            maxMins = null, energy = null, friction = null, locationContext = null,
+            energyContext = null, deviceContext = null, socialContext = null,
+            timeWindowContext = null, timeHorizon = null, relations = emptyList(),
+            sortMode = "relevance", now = fixedNow
+        )
+
+        assertEquals(2, result.size) // noTagMatch shouldn't match the query
+        // Score order: exactTagMatch (1), containsTagMatch (2)
+        assertEquals(1L, result[0].node.id)
+        assertEquals(2L, result[1].node.id)
+    }
+
+    @Test
+    fun testRelevanceScore_tieBreakers() {
+        // Tie breaker 1: updatedAt
+        // Tie breaker 2: id
+        val node1 = buildTestNode(1, "title", "content", tags = listOf("exact match"), updatedAt = 100L)
+        val node2 = buildTestNode(2, "title", "content", tags = listOf("exact match"), updatedAt = 200L)
+        val node3 = buildTestNode(3, "title", "content", tags = listOf("exact match"), updatedAt = 100L)
+
+        val result = FilterHelper.filterAndSortNodes(
+            nodes = listOf(node1, node2, node3),
+            query = "exact match",
+            type = null,
+            status = null,
+            projectId = null,
+            areaId = null,
+            linkedToId = null,
+            maxMins = null,
+            energy = null,
+            friction = null,
+            locationContext = null,
+            energyContext = null,
+            deviceContext = null,
+            socialContext = null,
+            timeWindowContext = null,
+            timeHorizon = null,
+            relations = emptyList(),
+            sortMode = "relevance", now = fixedNow
+        )
+        assertEquals(3, result.size)
+        // Scores are identical.
+        // Order: node2 (highest updatedAt), node3 (same updatedAt, higher id), node1 (lowest id)
+        assertEquals(2L, result[0].node.id)
+        assertEquals(3L, result[1].node.id)
+        assertEquals(1L, result[2].node.id)
+    }
+
+    @Test fun horizonBoundariesAreInclusiveExceptLongAndExcludeUndatedRows() {
+        val day = 86_400_000L
+        val offsets = listOf(-1L, 0L, day, day + 1, 7 * day, 7 * day + 1,
+            30 * day, 30 * day + 1, 120 * day, 120 * day + 1, null)
+        val nodes = offsets.mapIndexed { index, offset -> createTestNode((index + 1).toLong(), "Task $index", dueAt = offset?.let { fixedNow + it }) }
+        for ((horizon, expected) in listOf(
+            "today" to listOf(3L, 2L), "week" to listOf(5L, 4L, 3L, 2L),
+            "short" to listOf(5L, 4L, 3L, 2L), "month" to listOf(7L, 6L, 5L, 4L, 3L, 2L),
+            "semester" to listOf(9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L), "long" to listOf(10L, 9L, 8L),
+            "unknown_value" to (11L downTo 1L).toList(),
+        )) assertEquals(expected, filter(nodes) { timeHorizon = horizon; sortMode = "updated" }.map { it.node.id }, horizon)
+    }
+
+    @Test fun blankOverallQueryKeepsRowsWhileTheStandaloneMatcherRejectsBlankText() {
+        val node = createTestNode(1, "Task")
+        for (queryText in listOf("", "   ")) {
+            assertEquals(listOf(node), filter(listOf(node)) { query = queryText })
+            assertFalse(FilterHelper.matchesQuery(node, queryText))
+        }
     }
 }

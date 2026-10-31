@@ -6,177 +6,6 @@ import kotlin.test.assertEquals
 class UserProfileTest {
 
     @Test
-    fun testResolveDisplayName_NicknameFormat() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.NICKNAME
-        )
-        assertEquals("Johnny", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_NicknameFallbackToFirstName() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "Doe",
-            nickname = "",
-            displayNameFormat = UserDisplayNameFormat.NICKNAME
-        )
-        assertEquals("John", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_NicknameFallbackToOperator() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "Doe",
-            nickname = "",
-            displayNameFormat = UserDisplayNameFormat.NICKNAME
-        )
-        assertEquals("OPERATOR", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstNameFormat() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_NAME
-        )
-        assertEquals("John", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstNameFallbackToNickname() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_NAME
-        )
-        assertEquals("Johnny", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstNameFallbackToOperator() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "Doe",
-            nickname = "",
-            displayNameFormat = UserDisplayNameFormat.FIRST_NAME
-        )
-        assertEquals("OPERATOR", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstLastFormat() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_LAST
-        )
-        assertEquals("John Doe", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstLastFormat_MissingLastName() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_LAST
-        )
-        assertEquals("John", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstLastFormat_MissingFirstName() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_LAST
-        )
-        assertEquals("Doe", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstLastFallbackToNickname() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FIRST_LAST
-        )
-        assertEquals("Johnny", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FirstLastFallbackToOperator() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "",
-            nickname = "",
-            displayNameFormat = UserDisplayNameFormat.FIRST_LAST
-        )
-        assertEquals("OPERATOR", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FullNameFormat() {
-        val profile = UserProfile(
-            firstName = "John",
-            lastName = "Doe",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FULL_NAME
-        )
-        assertEquals("John Doe", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FullNameFallbackToNickname() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "",
-            nickname = "Johnny",
-            displayNameFormat = UserDisplayNameFormat.FULL_NAME
-        )
-        assertEquals("Johnny", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_FullNameFallbackToOperator() {
-        val profile = UserProfile(
-            firstName = "",
-            lastName = "",
-            nickname = "",
-            displayNameFormat = UserDisplayNameFormat.FULL_NAME
-        )
-        assertEquals("OPERATOR", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_TrimsWhitespace() {
-        val profile = UserProfile(
-            firstName = " John ",
-            lastName = " Doe ",
-            nickname = " Johnny ",
-            displayNameFormat = UserDisplayNameFormat.FULL_NAME
-        )
-        assertEquals("John Doe", profile.resolveDisplayName())
-    }
-
-    @Test
-    fun testResolveDisplayName_DefaultProfile() {
-        val profile = UserProfile()
-        assertEquals("OPERATOR", profile.resolveDisplayName())
-    }
-
-    @Test
     fun testToUserProfile_mapsCorrectly() {
         val entity = UserEntity(
             id = 10L,
@@ -308,5 +137,26 @@ class UserProfileTest {
         )
         val entity = profile.toEntity(existing = null)
         assertEquals("OPERATOR", entity.nickname)
+    }
+
+    @Test fun displayNameFormatsPreserveTheirFallbackAndWhitespaceContracts() {
+        for ((case, expected, profile) in listOf(
+            Triple("testResolveDisplayName_NicknameFormat", "Johnny", UserProfile( firstName = "John", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.NICKNAME )),
+            Triple("testResolveDisplayName_NicknameFallbackToFirstName", "John", UserProfile( firstName = "John", lastName = "Doe", nickname = "", displayNameFormat = UserDisplayNameFormat.NICKNAME )),
+            Triple("testResolveDisplayName_NicknameFallbackToOperator", "OPERATOR", UserProfile( firstName = "", lastName = "Doe", nickname = "", displayNameFormat = UserDisplayNameFormat.NICKNAME )),
+            Triple("testResolveDisplayName_FirstNameFormat", "John", UserProfile( firstName = "John", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_NAME )),
+            Triple("testResolveDisplayName_FirstNameFallbackToNickname", "Johnny", UserProfile( firstName = "", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_NAME )),
+            Triple("testResolveDisplayName_FirstNameFallbackToOperator", "OPERATOR", UserProfile( firstName = "", lastName = "Doe", nickname = "", displayNameFormat = UserDisplayNameFormat.FIRST_NAME )),
+            Triple("testResolveDisplayName_FirstLastFormat", "John Doe", UserProfile( firstName = "John", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_LAST )),
+            Triple("testResolveDisplayName_FirstLastFormat_MissingLastName", "John", UserProfile( firstName = "John", lastName = "", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_LAST )),
+            Triple("testResolveDisplayName_FirstLastFormat_MissingFirstName", "Doe", UserProfile( firstName = "", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_LAST )),
+            Triple("testResolveDisplayName_FirstLastFallbackToNickname", "Johnny", UserProfile( firstName = "", lastName = "", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FIRST_LAST )),
+            Triple("testResolveDisplayName_FirstLastFallbackToOperator", "OPERATOR", UserProfile( firstName = "", lastName = "", nickname = "", displayNameFormat = UserDisplayNameFormat.FIRST_LAST )),
+            Triple("testResolveDisplayName_FullNameFormat", "John Doe", UserProfile( firstName = "John", lastName = "Doe", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FULL_NAME )),
+            Triple("testResolveDisplayName_FullNameFallbackToNickname", "Johnny", UserProfile( firstName = "", lastName = "", nickname = "Johnny", displayNameFormat = UserDisplayNameFormat.FULL_NAME )),
+            Triple("testResolveDisplayName_FullNameFallbackToOperator", "OPERATOR", UserProfile( firstName = "", lastName = "", nickname = "", displayNameFormat = UserDisplayNameFormat.FULL_NAME )),
+            Triple("testResolveDisplayName_TrimsWhitespace", "John Doe", UserProfile( firstName = " John ", lastName = " Doe ", nickname = " Johnny ", displayNameFormat = UserDisplayNameFormat.FULL_NAME )),
+            Triple("testResolveDisplayName_DefaultProfile", "OPERATOR", UserProfile())
+        )) assertEquals(expected, profile.resolveDisplayName(), case)
     }
 }

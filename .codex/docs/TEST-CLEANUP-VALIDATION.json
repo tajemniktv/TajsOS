@@ -1,0 +1,86 @@
+{
+  "base_commit": "158bb754",
+  "date": "2026-10-31",
+  "command": ".\\gradlew.bat :shared:jvmTest --rerun :composeApp:jvmTest --rerun :server:test --rerun :androidApp:lintDebug :androidApp:assembleDebug --console=plain",
+  "source_tests": 458,
+  "test_files": 72,
+  "helper_files": 19,
+  "test_and_helper_source_lines": 11972,
+  "test_sources_sha256": "d16e80e8af05cbcc7254767caa3315296a203998007dd8f189f8f49f3d501897",
+  "modules": {
+    "shared": {
+      "suites": 56,
+      "tests": 390,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sum_suite_seconds": 6.353
+    },
+    "composeApp": {
+      "suites": 14,
+      "tests": 59,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sum_suite_seconds": 21.687
+    },
+    "server": {
+      "suites": 2,
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sum_suite_seconds": 4.186
+    }
+  },
+  "android": {
+    "lint": {
+      "Warning": 33
+    },
+    "assembleDebug": "passed",
+    "device_execution": false
+  },
+  "original_keep_cases_preserved": 334,
+  "original_cases_resolved": {
+    "REMOVED": 22,
+    "RETIRED": 3,
+    "STRENGTHENED": 11,
+    "CONSOLIDATED": 219,
+    "RETAINED": 361,
+    "REPLACED": 58
+  },
+  "mutations": {
+    "command": [
+      ":shared:jvmTest",
+      "--tests",
+      "*FilterHelperTest*",
+      ":composeApp:jvmTest",
+      "--tests",
+      "*DashboardSuggestionsTest*",
+      "--continue",
+      "--console=plain"
+    ],
+    "result": "Both production mutations rejected by assertions",
+    "failures": {
+      "shared": [
+        "testSortModeFallback[jvm]",
+        "testRelevanceSortOrder[jvm]",
+        "testRelevanceScore_tagMatches[jvm]",
+        "testRelevanceScore_variousMatches[jvm]",
+        "testRelevanceSortOrder_pinnedAndActive[jvm]",
+        "testRelevanceSortingOrder[jvm]",
+        "testSearchSortModeRelevancePrefersPinnedExactMatch[jvm]"
+      ],
+      "composeApp": [
+        "firstEmptyBatchIsSkippedAndSelectedTaskOpensByItsId[jvm]",
+        "allEmptyBatchesAreSkippedWithoutCrashing[jvm]"
+      ]
+    },
+    "source_restored": true,
+    "restored_sha256": {
+      "shared/src/commonMain/kotlin/com/tajemniktv/tajos/ui/FilterHelper.kt": "8b33144ce9b743e5994966ef7264f821e1fcf9c840d12e65ca86a1bbbab097f4",
+      "composeApp/src/commonMain/kotlin/com/tajemniktv/tajos/ui/screens/dashboard/DashboardCoreBlockRenderers.kt": "50c3c4b873d6ec1796f45f83c07a4b6757c53282f2e1f7971b99b08d727f7a14"
+    }
+  },
+  "scope": "Windows JVM and Android debug build/lint; no Android/iOS device execution, visual golden comparisons, coverage percentage or broad mutation score"
+}

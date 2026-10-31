@@ -667,7 +667,7 @@ sealed class Screen(
         /**
          * Exhaustive list of every screen in the system, including children and sub-tabs.
          */
-        private val allScreens: List<Screen> by lazy {
+        internal val allScreens: List<Screen> by lazy {
             rootScreens + rootScreens.flatMap { it.children }
         }
 

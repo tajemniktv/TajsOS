@@ -828,9 +828,9 @@ private fun relativeUpdatedText(updatedAt: Long): String {
  * @param timestamp Epoch milliseconds since Unix epoch.
  * @return The local time portion formatted as `HH:MM`.
  */
-internal fun formatClockTime(timestamp: Long): String {
+internal fun formatClockTime(timestamp: Long, zone: TimeZone = TimeZone.currentSystemDefault()): String {
     val local =
-        Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(TimeZone.currentSystemDefault())
+        Instant.fromEpochMilliseconds(timestamp).toLocalDateTime(zone)
     return local.time
         .toString()
         .take(5)

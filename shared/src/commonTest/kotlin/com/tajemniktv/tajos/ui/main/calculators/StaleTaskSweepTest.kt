@@ -8,103 +8,15 @@ import com.tajemniktv.tajos.data.NodeEntity
 import com.tajemniktv.tajos.data.TaskState
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.days
 
 @Suppress("TestMethodWithoutAssertion")
 class StaleTaskSweepTest {
 
     @Test
-    fun `calculateStaleTasks excludes non-task nodes`() {
-        val now = Clock.System.now()
-        val staleTime = (now - 4.days).toEpochMilliseconds()
-
-        val node = NodeEntity(title = "test", type = "note", dueAt = staleTime)
-
-        val result = calculateStaleTasks(listOf(node), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
-    fun `calculateStaleTasks excludes archived or done tasks`() {
-        val now = Clock.System.now()
-        val staleTime = (now - 4.days).toEpochMilliseconds()
-
-        val doneTask = NodeEntity(title = "test", type = "task", status = "done", dueAt = staleTime)
-        val archivedTask =
-            NodeEntity(title = "test", type = "task", status = "archived", dueAt = staleTime)
-
-        val result = calculateStaleTasks(listOf(doneTask, archivedTask), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
-    fun `calculateStaleTasks excludes someday tasks`() {
-        val now = Clock.System.now()
-        val staleTime = (now - 4.days).toEpochMilliseconds()
-
-        val somedayTask = NodeEntity(
-            title = "test",
-            type = "task",
-            status = TaskState.SOMEDAY.storageKey,
-            dueAt = staleTime
-        )
-
-        val result = calculateStaleTasks(listOf(somedayTask), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
-    fun `calculateStaleTasks excludes recurring tasks`() {
-        val now = Clock.System.now()
-        val staleTime = (now - 4.days).toEpochMilliseconds()
-
-        val recurringTask1 = NodeEntity(
-            title = "test",
-            type = "task",
-            dueAt = staleTime,
-            isRecurring = true
-        )
-        val recurringTask2 = NodeEntity(
-            title = "test",
-            type = "task",
-            dueAt = staleTime,
-            recurringInterval = "DAILY"
-        )
-
-        val result = calculateStaleTasks(listOf(recurringTask1, recurringTask2), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
-    fun `calculateStaleTasks excludes pinned tasks`() {
-        val now = Clock.System.now()
-        val staleTime = (now - 4.days).toEpochMilliseconds()
-
-        val pinnedTask = NodeEntity(
-            title = "test",
-            type = "task",
-            dueAt = staleTime,
-            isPinned = true
-        )
-
-        val result = calculateStaleTasks(listOf(pinnedTask), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
-    fun `calculateStaleTasks excludes tasks without due date`() {
-        val now = Clock.System.now()
-
-        val noDueTask = NodeEntity(title = "test", type = "task")
-
-        val result = calculateStaleTasks(listOf(noDueTask), now)
-        assertEquals(0, result.size)
-    }
-
-    @Test
     fun `calculateStaleTasks respects cutoff boundary`() {
-        val now = Clock.System.now()
+        val now = Instant.parse("2026-10-31T12:00:00Z")
         val exactly3DaysAgo = (now - 3.days).toEpochMilliseconds()
         val justUnder3DaysAgo = exactly3DaysAgo + 1000 // 1 second newer
         val justOver3DaysAgo = exactly3DaysAgo - 1000 // 1 second older
@@ -121,7 +33,7 @@ class StaleTaskSweepTest {
 
     @Test
     fun `calculateStaleTasks includes valid stale tasks`() {
-        val now = Clock.System.now()
+        val now = Instant.parse("2026-10-31T12:00:00Z")
         val staleTime = (now - 5.days).toEpochMilliseconds()
 
         val validTask = NodeEntity(title = "test", type = "task", dueAt = staleTime)
@@ -129,5 +41,18 @@ class StaleTaskSweepTest {
         val result = calculateStaleTasks(listOf(validTask), now)
         assertEquals(1, result.size)
         assertEquals(validTask, result[0])
+    }
+
+    @Test fun eachExclusionIndependentlyProtectsAnOtherwiseEligibleStaleTask() {
+        val now = Instant.parse("2026-10-31T12:00:00Z")
+        val eligible = NodeEntity(id = 1, title = "Task", type = "task", dueAt = (now - 4.days).toEpochMilliseconds())
+        assertEquals(listOf(eligible), calculateStaleTasks(listOf(eligible), now))
+        for ((case, node) in listOf("note" to eligible.copy(type = "note"),
+            "done" to eligible.copy(status = "done"), "archived" to eligible.copy(status = "archived"),
+            "someday" to eligible.copy(status = TaskState.SOMEDAY.storageKey),
+            "recurring flag" to eligible.copy(isRecurring = true), "recurring interval" to eligible.copy(recurringInterval = "DAILY"),
+            "pinned" to eligible.copy(isPinned = true), "undated" to eligible.copy(dueAt = null))) {
+            assertEquals(emptyList(), calculateStaleTasks(listOf(node), now), case)
+        }
     }
 }

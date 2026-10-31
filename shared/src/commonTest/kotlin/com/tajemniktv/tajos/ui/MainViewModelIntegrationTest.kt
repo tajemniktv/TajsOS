@@ -6,24 +6,7 @@
 
 package com.tajemniktv.tajos.ui
 
-import com.tajemniktv.tajos.data.AppRepository
-import com.tajemniktv.tajos.data.FakeAttachmentDao
-import com.tajemniktv.tajos.data.FakeCalendarEventDao
-import com.tajemniktv.tajos.data.FakeCalendarProviderDao
-import com.tajemniktv.tajos.data.FakeDecisionDao
-import com.tajemniktv.tajos.data.FakeEventLogDao
-import com.tajemniktv.tajos.data.FakeFocusSessionDao
-import com.tajemniktv.tajos.data.FakeMedicationDao
-import com.tajemniktv.tajos.data.FakeModeDao
 import com.tajemniktv.tajos.data.FakeNodeDao
-import com.tajemniktv.tajos.data.FakeNodeSnapshotDao
-import com.tajemniktv.tajos.data.FakeProtocolDao
-import com.tajemniktv.tajos.data.FakeRelationDao
-import com.tajemniktv.tajos.data.FakeReviewDao
-import com.tajemniktv.tajos.data.FakeTagDao
-import com.tajemniktv.tajos.data.FakeTemplateDao
-import com.tajemniktv.tajos.data.FakeTrackDao
-import com.tajemniktv.tajos.data.FakeUserDao
 import com.tajemniktv.tajos.data.NodeDao
 import com.tajemniktv.tajos.data.NodeEntity
 import com.tajemniktv.tajos.data.PreferencesRepository
@@ -43,6 +26,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelIntegrationTest {
+    private val stores = androidx.lifecycle.ViewModelStore()
+    private val clients = mutableListOf<io.ktor.client.HttpClient>()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -52,30 +37,14 @@ class MainViewModelIntegrationTest {
 
     @AfterTest
     fun tearDown() {
+        stores.clear()
+        clients.forEach { it.close() }
+        clients.clear()
         Dispatchers.resetMain()
     }
 
     private fun createViewModel(nodeDao: NodeDao = FakeNodeDao()): MainViewModel {
-        val testRepo =
-            AppRepository(
-                nodeDao = nodeDao,
-                focusSessionDao = FakeFocusSessionDao(),
-                trackDao = FakeTrackDao(),
-                relationDao = FakeRelationDao(),
-                tagDao = FakeTagDao(),
-                eventLogDao = FakeEventLogDao(),
-                attachmentDao = FakeAttachmentDao(),
-                templateDao = FakeTemplateDao(),
-                nodeSnapshotDao = FakeNodeSnapshotDao(),
-                reviewDao = FakeReviewDao(),
-                calendarProviderDao = FakeCalendarProviderDao(),
-                calendarEventDao = FakeCalendarEventDao(),
-                modeDao = FakeModeDao(),
-                protocolDao = FakeProtocolDao(),
-                decisionDao = FakeDecisionDao(),
-                userDao = FakeUserDao(),
-                medicationDao = FakeMedicationDao(),
-            )
+        val testRepo = com.tajemniktv.tajos.ui.main.actions.buildTestRepository(nodeDao = nodeDao)
 
         val fakeDataStore = MainViewModelTest.FakeDataStore()
         val testPrefs = PreferencesRepository(fakeDataStore)
@@ -89,7 +58,8 @@ class MainViewModelIntegrationTest {
                 .CalendarManager(testRepo, client)
 
         return MainViewModel(testRepo, testPrefs, calendarManager).also {
-            client.close()
+            clients += client
+            stores.put("vm-${clients.size}", it)
         }
     }
 
@@ -256,74 +226,6 @@ class MainViewModelIntegrationTest {
     // ---- splitNote tests ----
 
     @Test
-    fun splitNote_createsOneNodePerSection() =
-        runTest(testDispatcher) {
-            val nodeDao = FakeNodeDao()
-            val content =
-                "# First Section\nFirst content\n# Second Section\nSecond content\n# Third Section\nThird content"
-            val originalId =
-                nodeDao.insertNode(
-                    NodeEntity(
-                        type = "note",
-                        title = "Combined Note",
-                        content = content,
-                    ),
-                )
-
-            val viewModel = createViewModel(nodeDao)
-            viewModel.splitNote(originalId)
-
-            // 3 new notes + 1 archived original = 4 total, filter active (3)
-            val activeNodesList =
-                viewModel.allNodes.first { list ->
-                    list.count { it.node.status == "active" } == 3
-                }
-            val activeNotes = activeNodesList.filter { it.node.status == "active" }
-            assertEquals(3, activeNotes.size)
-        }
-
-    @Test
-    fun splitNote_usesHeaderAsTitle() =
-        runTest(testDispatcher) {
-            val nodeDao = FakeNodeDao()
-            val content = "# Alpha\nAlpha body\n# Beta\nBeta body"
-            val originalId =
-                nodeDao.insertNode(NodeEntity(type = "note", title = "Original", content = content))
-
-            val viewModel = createViewModel(nodeDao)
-            viewModel.splitNote(originalId)
-
-            val allNodes =
-                viewModel.allNodes.first { list ->
-                    list.any { it.node.title == "Alpha" } && list.any { it.node.title == "Beta" }
-                }
-            val titles = allNodes.map { it.node.title }
-            assertTrue(titles.contains("Alpha"), "Should have a note titled 'Alpha'")
-            assertTrue(titles.contains("Beta"), "Should have a note titled 'Beta'")
-        }
-
-    @Test
-    fun splitNote_archivesOriginalNode() =
-        runTest(testDispatcher) {
-            val nodeDao = FakeNodeDao()
-            val content = "# Section One\nContent one\n# Section Two\nContent two"
-            val originalId =
-                nodeDao.insertNode(NodeEntity(type = "note", title = "To Split", content = content))
-
-            val viewModel = createViewModel(nodeDao)
-            viewModel.splitNote(originalId)
-
-            val archivedNodes =
-                viewModel.archivedNodes.first { it.any { n -> n.node.id == originalId } }
-            val archivedOriginal = archivedNodes.find { it.node.id == originalId }
-            assertEquals(
-                "archived",
-                archivedOriginal?.node?.status,
-                "Original node should be archived after split",
-            )
-        }
-
-    @Test
     fun splitNote_doesNotSplitWhenOnlyOneSection() =
         runTest(testDispatcher) {
             val nodeDao = FakeNodeDao()
@@ -351,42 +253,6 @@ class MainViewModelIntegrationTest {
         }
 
     @Test
-    fun splitNote_inheritsProjectAndAreaFromOriginal() =
-        runTest(testDispatcher) {
-            val nodeDao = FakeNodeDao()
-            val projectId = 10L
-            val areaId = 20L
-            val content = "# Part A\nContent A\n# Part B\nContent B"
-            val originalId =
-                nodeDao.insertNode(
-                    NodeEntity(
-                        type = "note",
-                        title = "Structured Note",
-                        content = content,
-                        projectId = projectId,
-                        areaId = areaId,
-                    ),
-                )
-
-            val viewModel = createViewModel(nodeDao)
-            viewModel.splitNote(originalId)
-
-            val allNodes =
-                viewModel.allNodes.first { list ->
-                    list.count { it.node.status == "active" } == 2
-                }
-            val newNotes = allNodes.filter { it.node.status == "active" }
-            assertTrue(
-                newNotes.all { it.node.projectId == projectId },
-                "All new notes should inherit projectId",
-            )
-            assertTrue(
-                newNotes.all { it.node.areaId == areaId },
-                "All new notes should inherit areaId",
-            )
-        }
-
-    @Test
     fun splitNote_doesNotSplitWhenNodeHasNoContent() =
         runTest(testDispatcher) {
             val nodeDao = FakeNodeDao()
@@ -403,4 +269,22 @@ class MainViewModelIntegrationTest {
                 "Original node should remain unchanged",
             )
         }
+
+    @Test
+    fun splitNotePreservesSectionBodiesMembershipAndArchivedOriginal() = runTest(testDispatcher) {
+        val dao = FakeNodeDao()
+        val content = "# Alpha\nAlpha body\n# Beta\nBeta body\n# Gamma\nGamma body"
+        val original = NodeEntity(type = "note", title = "Combined", content = content, projectId = 10, areaId = 20)
+        val id = dao.insertNode(original)
+        val vm = createViewModel(dao)
+        vm.splitNote(id)
+        val rows = vm.allNodes.first { it.count { row -> row.node.status == "active" } == 3 }.map { it.node }
+        assertEquals(4, rows.size)
+        val archived = rows.single { it.id == id }
+        assertEquals("archived", archived.status)
+        assertEquals(content, archived.content)
+        val children = rows.filter { it.id != id }
+        assertEquals(mapOf("Alpha" to "Alpha body", "Beta" to "Beta body", "Gamma" to "Gamma body"), children.associate { it.title to it.content })
+        assertTrue(children.all { it.projectId == 10L && it.areaId == 20L && it.type == "note" })
+    }
 }

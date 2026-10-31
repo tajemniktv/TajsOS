@@ -5,23 +5,6 @@
 package com.tajemniktv.tajos.ui.main.actions
 
 import com.tajemniktv.tajos.data.AppRepository
-import com.tajemniktv.tajos.data.FakeAttachmentDao
-import com.tajemniktv.tajos.data.FakeCalendarEventDao
-import com.tajemniktv.tajos.data.FakeCalendarProviderDao
-import com.tajemniktv.tajos.data.FakeDecisionDao
-import com.tajemniktv.tajos.data.FakeEventLogDao
-import com.tajemniktv.tajos.data.FakeFocusSessionDao
-import com.tajemniktv.tajos.data.FakeMedicationDao
-import com.tajemniktv.tajos.data.FakeModeDao
-import com.tajemniktv.tajos.data.FakeNodeDao
-import com.tajemniktv.tajos.data.FakeNodeSnapshotDao
-import com.tajemniktv.tajos.data.FakeProtocolDao
-import com.tajemniktv.tajos.data.FakeRelationDao
-import com.tajemniktv.tajos.data.FakeReviewDao
-import com.tajemniktv.tajos.data.FakeTagDao
-import com.tajemniktv.tajos.data.FakeTemplateDao
-import com.tajemniktv.tajos.data.FakeTrackDao
-import com.tajemniktv.tajos.data.FakeUserDao
 import com.tajemniktv.tajos.data.NodeEntity
 import com.tajemniktv.tajos.data.DecisionOptionEntity
 import com.tajemniktv.tajos.data.RelationEntity
@@ -42,27 +25,7 @@ class DecisionCommandsTest {
     private fun TestScope.commands(repo: AppRepository) =
         DecisionCommands(repo, this, { _, _, _ -> }, {})
 
-    private fun createFakeRepo(): AppRepository {
-        return AppRepository(
-            nodeDao = FakeNodeDao(),
-            focusSessionDao = FakeFocusSessionDao(),
-            trackDao = FakeTrackDao(),
-            relationDao = FakeRelationDao(),
-            tagDao = FakeTagDao(),
-            eventLogDao = FakeEventLogDao(),
-            attachmentDao = FakeAttachmentDao(),
-            templateDao = FakeTemplateDao(),
-            nodeSnapshotDao = FakeNodeSnapshotDao(),
-            reviewDao = FakeReviewDao(),
-            calendarProviderDao = FakeCalendarProviderDao(),
-            calendarEventDao = FakeCalendarEventDao(),
-            modeDao = FakeModeDao(),
-            protocolDao = FakeProtocolDao(),
-            decisionDao = FakeDecisionDao(),
-            userDao = FakeUserDao(),
-            medicationDao = FakeMedicationDao(),
-        )
-    }
+    private fun createFakeRepo(): AppRepository = buildTestRepository()
 
     @Test
     fun setDecisionRevisit_ignoresNonDecisionNodes() {
@@ -177,7 +140,7 @@ class DecisionCommandsTest {
     }
 
     @Test
-    fun conversionsCreateLinkedOutcomesAndLeaveOriginalDecisionIntact() = runTest {
+    fun conversionCommandsTargetTheRequestedKindAndKeepTheOriginalDecision() = runTest {
         for (project in listOf(false, true)) {
             val repo = createFakeRepo()
             val decision = NodeEntity(id = 11, title = "Choose", type = "decision", content = "Context", decisionOutcome = "Outcome", areaId = 33, projectId = 44)
@@ -187,10 +150,6 @@ class DecisionCommandsTest {
             advanceUntilIdle()
             val derived = repo.getAllNodes().first().single { it.node.id != 11L }.node
             assertEquals(if (project) "project" else "task", derived.type)
-            assertEquals(if (project) "Action Plan: Choose" else "Follow-up: Choose", derived.title)
-            assertEquals(if (project) "Derived from decision: Outcome" else "Outcome: Outcome\n\nContext", derived.content)
-            assertEquals(33L, derived.areaId)
-            assertEquals(if (project) null else 44L, derived.projectId)
             val relation = repo.getRelationsForNode(11).first().single { it.relationType == "DERIVED_FROM" }
             assertEquals(Triple(11L, derived.id, "DERIVED_FROM"), Triple(relation.fromNodeId, relation.toNodeId, relation.relationType))
             assertEquals(decision, repo.getNodeById(11))

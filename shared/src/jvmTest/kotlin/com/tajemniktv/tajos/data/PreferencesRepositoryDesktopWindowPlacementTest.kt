@@ -1,94 +1,56 @@
-/*
- * Copyright (c) Grzegorz Kaczmarski (TajemnikTV) 2026. All rights reserved.
- */
-
 package com.tajemniktv.tajos.data
 
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class PreferencesRepositoryDesktopWindowPlacementTest {
-    @Test
-    fun desktopWindowStartupMode_defaultsToRestoreLast() =
-        runTest {
-            val repository = PreferencesRepository(createTestDataStore())
-            assertEquals(DesktopWindowStartupMode.RESTORE_LAST, repository.desktopWindowStartupMode.first())
+    private suspend fun withFile(block: suspend (File) -> Unit) {
+        val file = Files.createTempFile("tajsos-prefs-test", ".preferences_pb").toFile()
+        try { block(file) } finally { check(file.delete()) }
+    }
+
+    private suspend fun withStore(file: File, block: suspend (PreferencesRepository) -> Unit) {
+        val job = SupervisorJob()
+        val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job), produceFile = { file })
+        try { block(PreferencesRepository(store)) } finally { job.cancelAndJoin() }
+    }
+
+    @Test fun newFileUsesRestoreLastWithoutGeometry() = runTest {
+        withFile { file -> withStore(file) { repo ->
+            assertEquals(DesktopWindowStartupMode.RESTORE_LAST, repo.desktopWindowStartupMode.first())
+            assertEquals(PreferencesRepository.DesktopWindowPlacement(null, null, null, null, false), repo.desktopWindowPlacement.first())
+        } }
+    }
+
+    @Test fun placementMinimumSizeAndStartupModeSurviveClosingAndReopening() = runTest {
+        withFile { file ->
+            withStore(file) { repo ->
+                repo.updateDesktopWindowPlacement(PreferencesRepository.DesktopWindowPlacement(140, 72, 300, 220, true))
+                repo.updateDesktopWindowStartupMode(DesktopWindowStartupMode.ALWAYS_MAXIMIZED)
+            }
+            withStore(file) { repo ->
+                assertEquals(PreferencesRepository.DesktopWindowPlacement(140, 72, 640, 480, true), repo.desktopWindowPlacement.first())
+                assertEquals(DesktopWindowStartupMode.ALWAYS_MAXIMIZED, repo.desktopWindowStartupMode.first())
+            }
         }
+    }
 
-    @Test
-    fun updateDesktopWindowPlacement_persistsValuesAndMinimumSize() =
-        runTest {
-            val repository = PreferencesRepository(createTestDataStore())
-
-            repository.updateDesktopWindowPlacement(
-                PreferencesRepository.DesktopWindowPlacement(
-                    xDp = 140,
-                    yDp = 72,
-                    widthDp = 300,
-                    heightDp = 220,
-                    isMaximized = true,
-                ),
-            )
-
-            val persisted = repository.desktopWindowPlacement.first()
-            assertEquals(140, persisted.xDp)
-            assertEquals(72, persisted.yDp)
-            assertEquals(640, persisted.widthDp)
-            assertEquals(480, persisted.heightDp)
-            assertTrue(persisted.isMaximized)
+    @Test fun clearingPreviouslyStoredGeometrySurvivesReopening() = runTest {
+        withFile { file ->
+            withStore(file) { repo -> repo.updateDesktopWindowPlacement(PreferencesRepository.DesktopWindowPlacement(10, 20, 1000, 800, true)) }
+            withStore(file) { repo ->
+                assertEquals(10, repo.desktopWindowPlacement.first().xDp)
+                repo.updateDesktopWindowPlacement(PreferencesRepository.DesktopWindowPlacement(null, null, null, null, false))
+            }
+            withStore(file) { repo ->
+                assertEquals(PreferencesRepository.DesktopWindowPlacement(null, null, null, null, false), repo.desktopWindowPlacement.first())
+            }
         }
-
-    @Test
-    fun updateDesktopWindowPlacement_clearsGeometryWhenUnset() =
-        runTest {
-            val repository = PreferencesRepository(createTestDataStore())
-
-            repository.updateDesktopWindowPlacement(
-                PreferencesRepository.DesktopWindowPlacement(
-                    xDp = null,
-                    yDp = null,
-                    widthDp = null,
-                    heightDp = null,
-                    isMaximized = false,
-                ),
-            )
-
-            val persisted = repository.desktopWindowPlacement.first()
-            assertNull(persisted.xDp)
-            assertNull(persisted.yDp)
-            assertNull(persisted.widthDp)
-            assertNull(persisted.heightDp)
-            assertFalse(persisted.isMaximized)
-        }
-
-    @Test
-    fun updateDesktopWindowStartupMode_persistsSelectedMode() =
-        runTest {
-            val repository = PreferencesRepository(createTestDataStore())
-            repository.updateDesktopWindowStartupMode(DesktopWindowStartupMode.ALWAYS_MAXIMIZED)
-
-            assertEquals(
-                DesktopWindowStartupMode.ALWAYS_MAXIMIZED,
-                repository.desktopWindowStartupMode.first(),
-            )
-        }
-
-    private fun createTestDataStore() =
-        PreferenceDataStoreFactory.create(
-            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-            produceFile = {
-                Files.createTempFile("tajsos-prefs-test", ".preferences_pb").toFile().apply {
-                    deleteOnExit()
-                }
-            },
-        )
+    }
 }
