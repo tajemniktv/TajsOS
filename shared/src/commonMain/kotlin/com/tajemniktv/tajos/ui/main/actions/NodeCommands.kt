@@ -930,11 +930,6 @@ class NodeCommands(
     }
 
     private suspend fun archiveNodeInternal(node: NodeEntity) {
-        repository.updateNode(
-            node.copy(
-                status = "archived", // NON-NLS
-                updatedAt = Clock.System.now().toEpochMilliseconds(),
-            ),
-        )
+        repository.updateNodeStatus(node.id, TaskState.ARCHIVED)
     }
 }

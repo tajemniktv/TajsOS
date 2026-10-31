@@ -45,8 +45,10 @@ class NodeCommandsTest {
         val repo = buildTestRepository()
         val commands = setupTestCommands(this, repo)
 
-        val node = NodeEntity(id = 1, type = "task", title = "Task 1", status = "active", updatedAt = 0)
+        val node = NodeEntity(id = 1, type = "task", title = "Task 1", content = "Keep body",
+            isRecurring = true, recurringInterval = "daily", status = "active", updatedAt = 0)
         repo.insertNode(node)
+        repo.updateNode(node.copy(content = "Latest body"))
 
         commands.archiveNode(node)
         testScheduler.advanceUntilIdle()
@@ -55,6 +57,11 @@ class NodeCommandsTest {
         assertNotNull(updatedNode)
         assertEquals("archived", updatedNode.status)
         assertTrue(updatedNode.updatedAt > 0)
+        assertNotNull(updatedNode.archivedAt)
+        assertEquals(node.title, updatedNode.title)
+        assertEquals("Latest body", updatedNode.content)
+        assertEquals(node.isRecurring, updatedNode.isRecurring)
+        assertEquals(listOf(1L), repo.getAllNodes().first().map { it.node.id })
     }
 
     @Test
@@ -296,5 +303,23 @@ class NodeCommandsTest {
         assertEquals(source.projectId, decision.projectId)
         assertEquals(source.areaId, decision.areaId)
         assertEquals("pending", decision.decisionStatus)
+    }
+
+    @Test
+    fun permanentPinTogglesPersistedStateWithoutChangingOtherFields() = runTest {
+        val repo = buildTestRepository()
+        val commands = setupTestCommands(this, repo)
+        val node = NodeEntity(id = 1, type = "note", title = "Keep title", content = "Keep body")
+        repo.insertNode(node)
+        commands.togglePermanentPin(node)
+        testScheduler.advanceUntilIdle()
+        val pinned = assertNotNull(repo.getNodeById(1))
+        assertTrue(pinned.isPinned)
+        commands.togglePermanentPin(pinned)
+        testScheduler.advanceUntilIdle()
+        val unpinned = assertNotNull(repo.getNodeById(1))
+        assertFalse(unpinned.isPinned)
+        assertEquals(node.title, unpinned.title)
+        assertEquals(node.content, unpinned.content)
     }
 }
