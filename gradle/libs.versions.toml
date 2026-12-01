@@ -33,7 +33,7 @@ ktor = "3.6.1"
 logback = "1.6.8"
 material = "1.14.0"
 # Keep Material 3 aligned with the Compose runtime above.
-material3 = "1.13.0-alpha02"
+material3 = "1.13.0-rc01"
 slf4j-android = "2.0.20-0"
 kover = "0.9.11"
 ksp = "2.3.14"
